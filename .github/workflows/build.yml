@@ -1,0 +1,86 @@
+name: Build and release
+
+# Run it by pushing a version tag (for example v1.2.0): all three systems are built and a release is published.
+# Or press "Run workflow" in the Actions tab: by default only Windows is built (fast, and nothing is published).
+# It never runs on its own, so it cannot pile up runs.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      platforms:
+        description: 'Which systems to build'
+        type: choice
+        options: [windows, all]
+        default: windows
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    name: Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies (exact versions from package-lock.json when it exists)
+        shell: bash
+        run: if [ -f package-lock.json ]; then npm ci; else npm install; fi
+      - run: npm test
+
+  installers:
+    name: Installer (${{ matrix.os }})
+    needs: test
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON((github.event_name == 'push' || inputs.platforms == 'all') && '["windows-latest","macos-latest","ubuntu-latest"]' || '["windows-latest"]') }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies (exact versions from package-lock.json when it exists)
+        shell: bash
+        run: if [ -f package-lock.json ]; then npm ci; else npm install; fi
+      - name: Build installers
+        run: npm run dist -- --publish never
+        env:
+          # Installers are not code-signed (no paid certificate). See README for the first-run warning.
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installers-${{ matrix.os }}
+          if-no-files-found: error
+          path: |
+            release/*.exe
+            release/*.dmg
+            release/*.AppImage
+            release/*.deb
+
+  release:
+    name: Publish release
+    needs: installers
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: assets
+          merge-multiple: true
+      - name: Write SHA-256 checksums
+        run: cd assets && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: assets/*
+          body_path: .github/release-body.md
+          generate_release_notes: true

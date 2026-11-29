@@ -1,0 +1,24 @@
+name: Verify live data
+
+# Press "Run workflow" in the Actions tab. It talks to the real blockchains and price service and prints a report:
+# which token list entries are wrong and which data sources are not answering. Nothing is published.
+on:
+  workflow_dispatch:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies (exact versions from package-lock.json when it exists)
+        shell: bash
+        run: if [ -f package-lock.json ]; then npm ci; else npm install; fi
+      - name: Token list against the real chains
+        run: npm run verify-tokens
+        continue-on-error: true
+      - name: Live wallet check
+        run: npm run live-check
+        continue-on-error: true

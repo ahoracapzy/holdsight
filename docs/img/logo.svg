@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Holdsight">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1a1440"/>
+      <stop offset="1" stop-color="#07060f"/>
+    </linearGradient>
+    <linearGradient id="eye" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#8b5cf6"/>
+      <stop offset="1" stop-color="#00e5ff"/>
+    </linearGradient>
+    <linearGradient id="coin" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#b9a8ff"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <rect x="6" y="6" width="500" height="500" rx="106" fill="none" stroke="#7c6cff" stroke-opacity=".35" stroke-width="4"/>
+  <!-- the eye: always watching, never touching -->
+  <path d="M56 256C112 160 184 112 256 112s144 48 200 144c-56 96-128 144-200 144S112 352 56 256Z" fill="#120e2b" stroke="url(#eye)" stroke-width="22" stroke-linejoin="round"/>
+  <!-- the coin you hold -->
+  <circle cx="256" cy="256" r="92" fill="url(#coin)"/>
+  <circle cx="256" cy="256" r="68" fill="none" stroke="#5b4bf0" stroke-opacity=".55" stroke-width="10"/>
+  <path d="M226 214v84M286 214v84M226 256h60" fill="none" stroke="#3a2fb0" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

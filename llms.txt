@@ -1,0 +1,18 @@
+# Holdsight
+
+> Holdsight is a free, open-source, watch-only crypto portfolio tracker for Windows, macOS and Linux. It reads public wallet addresses, never handles private keys or seed phrases, needs no account, and keeps all data on the user's computer.
+
+Holdsight tracks balances across 16 networks (Bitcoin, Ethereum, Solana, TRON, BNB Chain, Base, Arbitrum, Optimism, Polygon, Avalanche, Gnosis, Linea, Scroll, zkSync Era, Mantle, Blast), staking positions, exchange or manual holdings, profit and loss against the user's average buy price, price alerts, wallet notifications and value history. It has 19 interface languages and 12 currencies. License: MIT.
+
+## Key facts
+- Read-only: it cannot sign or send transactions.
+- No account, no telemetry, no cloud. Data is stored locally and encrypted with the operating system keychain.
+- Updates on Windows are installed only after verifying an Ed25519 signature by the author and a SHA-256 hash; updates can be served from several servers.
+- Prices: DefiLlama. Currency rates: Frankfurter. Balances: public RPC nodes and explorers.
+- Not financial or tax advice.
+
+## Links
+- [README](README.md): overview, features, FAQ
+- [Security policy](SECURITY.md)
+- [Changelog](CHANGELOG.md)
+- [Own update server](server/README.md)

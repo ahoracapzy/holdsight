@@ -1,0 +1,86 @@
+name: Windows update smoke test
+
+# Press "Run workflow" in the Actions tab. It proves, on a real Windows machine, the one step that cannot be tested anywhere else:
+#   install the app silently -> start it -> run a NEWER installer the way the in-app updater does
+#   (silent, "--updated --force-run", while the old app is closing) -> the new version must be installed AND started again by itself.
+# Nothing is published. The result is printed in the log; "Windows update test" below must be green before you rely on in-app updates.
+on:
+  workflow_dispatch:
+
+jobs:
+  smoke:
+    name: Windows update test
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies (exact versions from package-lock.json when it exists)
+        shell: bash
+        run: if [ -f package-lock.json ]; then npm ci; else npm install; fi
+
+      - name: Build the current installer and a "newer" one (99.0.0)
+        shell: bash
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: |
+          npm run build
+          npx electron-builder --win nsis --x64 --publish never
+          mkdir -p smoke
+          cp release/Holdsight-Setup-*-x64.exe smoke/old.exe
+          npx electron-builder --win nsis --x64 --publish never --config.extraMetadata.version=99.0.0 --config.directories.output=release-new
+          cp release-new/Holdsight-Setup-99.0.0-x64.exe smoke/new.exe
+          ls -la smoke
+
+      - name: Install the current version silently
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath "$PWD\smoke\old.exe" -ArgumentList '/S' -Wait -PassThru
+          "installer exit code: $($p.ExitCode)"
+          $exe = Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter 'Holdsight.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $exe) { throw 'The installed app was not found' }
+          "installed: $($exe.FullName)  version $($exe.VersionInfo.ProductVersion)"
+          "APP_EXE=$($exe.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Start the installed app
+        shell: pwsh
+        run: |
+          $app = Start-Process -FilePath $env:APP_EXE -PassThru
+          Start-Sleep -Seconds 15
+          if ($app.HasExited) { throw "The app closed by itself with exit code $($app.ExitCode)" }
+          "app is running (process $($app.Id))"
+          "OLD_PID=$($app.Id)" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Update the way the app does (installer starts, the old app closes a moment later)
+        shell: pwsh
+        run: |
+          $u = Start-Process -FilePath "$PWD\smoke\new.exe" -ArgumentList '/S','--updated','--force-run' -PassThru
+          Start-Sleep -Milliseconds 1200
+          Stop-Process -Id $env:OLD_PID -Force -ErrorAction SilentlyContinue
+          if (-not $u.WaitForExit(180000)) { throw 'The installer did not finish within 3 minutes' }
+          "installer exit code: $($u.ExitCode)"
+          Start-Sleep -Seconds 25
+          $version = (Get-Item $env:APP_EXE).VersionInfo.ProductVersion
+          "installed version now: $version"
+          $running = @(Get-Process -Name 'Holdsight' -ErrorAction SilentlyContinue)
+          "running processes: $($running.Count)"
+          if ($version -notlike '99.0.0*') { throw "FAILED: the new version was not installed (found $version)" }
+          if ($running.Count -eq 0) { throw 'FAILED: the app was not started again by the installer' }
+          "PASSED: updated to $version and the app restarted by itself"
+
+      - name: Same test when the old app is already closed (extra information)
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          Get-Process -Name 'Holdsight' -ErrorAction SilentlyContinue | Stop-Process -Force
+          Start-Sleep -Seconds 3
+          $p = Start-Process -FilePath "$PWD\smoke\old.exe" -ArgumentList '/S' -Wait -PassThru
+          "downgrade-install exit code: $($p.ExitCode)"
+          $u = Start-Process -FilePath "$PWD\smoke\new.exe" -ArgumentList '/S','--updated','--force-run' -Wait -PassThru
+          "update exit code: $($u.ExitCode)"
+          Start-Sleep -Seconds 25
+          $running = @(Get-Process -Name 'Holdsight' -ErrorAction SilentlyContinue)
+          "version: $((Get-Item $env:APP_EXE).VersionInfo.ProductVersion), running processes: $($running.Count)"
+          if ($running.Count -eq 0) { throw 'the app did not start again' }

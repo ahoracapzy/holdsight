@@ -1,0 +1,131 @@
+{
+  "name": "holdsight",
+  "productName": "Holdsight",
+  "version": "1.2.0",
+  "description": "Holdsight: a free, open-source, private and read-only multi-chain crypto portfolio tracker for Windows, macOS and Linux, with price alerts, wallet notifications, ENS, value history and CSV export.",
+  "author": "ahoracapzy <https://github.com/ahoracapzy>",
+  "homepage": "https://github.com/ahoracapzy/holdsight",
+  "license": "MIT",
+  "private": true,
+  "main": "electron/main.cjs",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "start": "npm run build && electron .",
+    "test": "npm run build && node --test \"test/*.test.mjs\"",
+    "dist": "npm run build && electron-builder",
+    "dist:win": "npm run build && electron-builder --win",
+    "dist:mac": "npm run build && electron-builder --mac",
+    "dist:linux": "npm run build && electron-builder --linux",
+    "verify-tokens": "npm run build && node scripts/verify-tokens.mjs",
+    "live-check": "npm run build && node scripts/live-check.mjs",
+    "e2e": "npm run build && node scripts/e2e.mjs && node scripts/e2e-desktop.mjs",
+    "update:keys": "node scripts/update-keys.mjs",
+    "update:sign": "node scripts/sign-release.mjs",
+    "update:server": "node scripts/update-server.mjs",
+    "update:publish": "node scripts/publish-vps.mjs",
+    "check": "npm run build && node --test \"test/*.test.mjs\" && node scripts/check-release.mjs",
+    "update:check": "node scripts/check-server.mjs"
+  },
+  "devDependencies": {
+    "electron": "^44.10.2",
+    "electron-builder": "^26.18.1",
+    "typescript": "^7.0.2"
+  },
+  "build": {
+    "appId": "io.github.ahoracapzy.holdsight",
+    "productName": "Holdsight",
+    "copyright": "Copyright (c) ahoracapzy",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "electron/**/*",
+      "dist/renderer/**/*",
+      "package.json"
+    ],
+    "asar": true,
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Holdsight",
+      "artifactName": "Holdsight-Setup-${version}-${arch}.${ext}"
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        }
+      ],
+      "category": "public.app-category.finance",
+      "icon": "build/icon.png",
+      "artifactName": "Holdsight-${version}-mac-${arch}.${ext}"
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "category": "Office",
+      "icon": "build/icon.png",
+      "maintainer": "ahoracapzy",
+      "artifactName": "Holdsight-${version}-linux-${arch}.${ext}"
+    },
+    "portable": {
+      "artifactName": "Holdsight-Portable-${version}-${arch}.${ext}"
+    },
+    "electronFuses": {
+      "runAsNode": false,
+      "enableNodeOptionsEnvironmentVariable": false,
+      "enableNodeCliInspectArguments": false,
+      "grantFileProtocolExtraPrivileges": false,
+      "onlyLoadAppFromAsar": true
+    }
+  },
+  "keywords": [
+    "crypto",
+    "portfolio",
+    "tracker",
+    "wallet",
+    "watch-only",
+    "read-only",
+    "ethereum",
+    "solana",
+    "bitcoin",
+    "multi-chain",
+    "evm",
+    "staking",
+    "defi",
+    "price-alerts",
+    "ens",
+    "privacy",
+    "electron",
+    "desktop",
+    "open-source"
+  ]
+}
