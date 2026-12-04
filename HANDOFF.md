@@ -1,6 +1,6 @@
 # Handoff (for whoever works on this next, human or AI)
 
-Holdsight 1.2.0 (formerly "Zimo Folio"). Electron desktop app, TypeScript renderer, no runtime dependencies.
+Holdsight 1.3.0 (formerly "Zimo Folio"). Electron desktop app, TypeScript renderer, no runtime dependencies.
 
 ## Rules that must not break
 - Read-only: never ask for, store or send a private key or seed phrase.
@@ -27,10 +27,18 @@ npm run dist:win     build the Windows installer into release/
 The app asks, in parallel: servers from `electron/update-sources.json`, servers announced by an earlier signed manifest (`userData/update-mirrors.json`), then GitHub. All serve the same `update.json` + `update.json.sig`. Highest signed version wins; installer addresses are tried in order until one gives bytes with the signed SHA-256.
 
 ## New texts
-Strings added in 1.2.0 exist in English only; other languages fall back to English until translated (`test/locales.test.mjs` allows this via `FALLBACK_OK`; once a language translates a key it must be complete).
+Every new English string needs all 18 translations (`test/locales.test.mjs` fails otherwise; `FALLBACK_OK` can allow English-only strings temporarily).
 
 ## Not testable without real hardware
 Packaged Electron startup, the NSIS installer and the silent in-app update on a real Windows PC. The "Windows update smoke test" workflow does the last one; run it once per release line (it is manual). Electron fuses (`build.electronFuses`) are applied by electron-builder at packaging time.
 
 ## Ideas not done
-Token approvals inside the app (needs log queries; for now a revoke.cash link), NFTs, DeFi positions beyond staking, tax-software export formats, portfolio-level alerts, wallet groups, code-signing certificate for installers.
+Token approvals inside the app (needs log queries; for now a revoke.cash link), NFTs, DeFi positions beyond staking, tax-software export formats, wallet groups, code-signing certificate for installers.
+
+
+## 1.3.0 map (where things live)
+- `src/renderer/core/risk.ts`, `health.ts`, `privacy.ts`, `goals.ts`, `digest.ts`: pure functions with tests in `test/v130.test.mjs`. `privacy.ts` must list exactly the hosts of `electron/security.cjs` (a test enforces it).
+- `src/renderer/ui/views/risk.ts` (Risk page), `views/trust.ts` (data health and privacy cards in Settings), goals card in `views/alerts.ts`, source dialog in `components.ts` (`sourceDialog`).
+- Wallet groups: `Wallet.group`; scope is `"all"`, a wallet id or `"g:<name>"` (`inScope`, `scopeWalletIds` in `store.ts`).
+- New English strings from 1.3.0 are translated into Persian only; `test/locales.test.mjs` lets the other languages fall back to English for those keys (`NEW_130`). Translate them next and remove the exception.
+- Not done yet (ideas, by value): per-wallet cost basis lots and exchange CSV import with FIFO/HIFO, more networks (Litecoin, Dogecoin, XRP), DeFi and NFT positions, code signing.

@@ -7,23 +7,25 @@ import { icon } from './icons.js';
 import { t } from './i18n.js';
 import { verifyPin } from './lock.js';
 import { routeFromHash, navigate } from './router.js';
-import { activeWallets, allWallets, applyTheme, checkAlerts, loadState, persist, showToast, lockNow, notify, refresh, ROUTES, state, subscribe, syncNativePrefs, updateMoney, type Route } from './store.js';
+import { activeWallets, allWallets, applyTheme, checkAlerts, loadState, persist, showToast, lockNow, notify, refresh, ROUTES, state, subscribe, syncNativePrefs, updateMoney, walletGroups, type Route } from './store.js';
 import { activityView, resetActivity } from './views/activity.js';
 import { alertsView } from './views/alerts.js';
 import { assetsView } from './views/assets.js';
 import { marketView, resetMarket } from './views/market.js';
 import { UPDATE_CHECK_INTERVAL_MS, forgetInstalledUpdate, isUpdateRequired, runUpdateCheck, updateButton, updateScreen, updateScreenActive } from './updates.js';
 import { portfolioView } from './views/portfolio.js';
+import { riskView } from './views/risk.js';
 import { setAppVersion, settingsView } from './views/settings.js';
 import { stakingView } from './views/staking.js';
 import { walletsView } from './views/wallets.js';
 
-const NAV: Record<Route, { icon: string; key: 'nav.portfolio' | 'nav.assets' | 'nav.staking' | 'nav.activity' | 'nav.market' | 'nav.alerts' | 'nav.wallets' | 'nav.settings' }> = {
+const NAV: Record<Route, { icon: string; key: 'nav.portfolio' | 'nav.assets' | 'nav.staking' | 'nav.activity' | 'nav.market' | 'nav.risk' | 'nav.alerts' | 'nav.wallets' | 'nav.settings' }> = {
   portfolio: { icon: 'pie', key: 'nav.portfolio' },
   assets: { icon: 'grid', key: 'nav.assets' },
   staking: { icon: 'layers', key: 'nav.staking' },
   activity: { icon: 'clock', key: 'nav.activity' },
   market: { icon: 'trending', key: 'nav.market' },
+  risk: { icon: 'activity', key: 'nav.risk' },
   alerts: { icon: 'bell', key: 'nav.alerts' },
   wallets: { icon: 'wallet', key: 'nav.wallets' },
   settings: { icon: 'sliders', key: 'nav.settings' },
@@ -35,12 +37,15 @@ const VIEWS: Record<Route, () => HTMLElement> = {
   staking: stakingView,
   activity: activityView,
   market: marketView,
+  risk: riskView,
   alerts: alertsView,
   wallets: walletsView,
   settings: settingsView,
 };
 
 const DATA_ROUTES: Route[] = ['portfolio', 'assets', 'staking'];
+// pages that follow the wallet / group selector in the top bar
+const SCOPED_ROUTES: Route[] = [...DATA_ROUTES, 'activity', 'risk'];
 
 function logo(size = 34): HTMLElement {
   const img = h('img', { src: 'assets/logo.svg', width: size, height: size, alt: '', class: 'logo' });
@@ -77,6 +82,7 @@ function topbar(): HTMLElement {
       },
     },
     h('option', { value: 'all', selected: state.scope === 'all' }, t('top.allWallets')),
+    ...walletGroups().map((g) => h('option', { value: `g:${g}`, selected: state.scope === `g:${g}` }, `${t('wallets.group')}: ${g}`)),
     ...wallets.map((w) => h('option', { value: w.id, selected: state.scope === w.id }, `${w.label} · ${shortAddress(w.address, 6, 4)}`)),
   );
   const updated = state.snapshot ? t('top.updated', { time: fmt.ago(state.snapshot.fetchedAt) }) : t('top.neverUpdated');
@@ -86,7 +92,7 @@ function topbar(): HTMLElement {
     h('h1', { class: 'page-title' }, t(NAV[state.route].key)),
     state.settings.demo ? h('span', { class: 'demo-badge' }, t('top.demoBadge')) : null,
     h('div', { class: 'top-spacer' }),
-    wallets.length > 1 && DATA_ROUTES.concat('activity').includes(state.route) ? scope : null,
+    wallets.length > 1 && SCOPED_ROUTES.includes(state.route) ? scope : null,
     h('span', { class: 'muted small updated' }, state.loading ? t('top.loading') : updated),
     h(
       'button',

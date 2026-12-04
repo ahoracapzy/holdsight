@@ -10,7 +10,7 @@ import { h } from '../dom.js';
 import { t } from '../i18n.js';
 import { resetActivity } from './activity.js';
 import { manualCard } from './manual.js';
-import { addCustomToken, addWallet, notify, refresh, removeCustomToken, removeWallet, renameWallet, showToast, state } from '../store.js';
+import { addCustomToken, addWallet, notify, refresh, removeCustomToken, removeWallet, renameWallet, setWalletGroup, showToast, state, walletGroups } from '../store.js';
 
 const KIND_LABEL = { evm: 'EVM', solana: 'Solana', bitcoin: 'Bitcoin', tron: 'TRON' } as const;
 
@@ -78,23 +78,31 @@ function addWalletDialog(): void {
   );
 }
 
-function renameDialog(id: string, current: string): void {
+function renameDialog(id: string, current: string, group: string): void {
   const input = h('input', { class: 'input', type: 'text', maxlength: 60, value: current, 'aria-label': t('wallets.rename') });
+  const groupInput = h('input', { class: 'input', type: 'text', maxlength: 30, value: group, list: 'wallet-groups', placeholder: t('wallets.groupPlaceholder'), 'aria-label': t('wallets.group') });
   const save = () => {
     renameWallet(id, input.value);
+    setWalletGroup(id, groupInput.value);
     m.close();
     notify();
   };
   input.addEventListener('keydown', (e) => e.key === 'Enter' && save());
-  const m = modal(t('wallets.rename'), [input], [button(t('common.cancel'), () => m.close()), button(t('common.save'), save, 'primary')]);
+  groupInput.addEventListener('keydown', (e) => e.key === 'Enter' && save());
+  const list = h('datalist', { id: 'wallet-groups' }, ...walletGroups().map((g) => h('option', { value: g })));
+  const m = modal(
+    t('wallets.rename'),
+    [h('label', { class: 'field' }, h('span', null, t('wallets.label')), input), h('label', { class: 'field' }, h('span', null, t('wallets.group')), groupInput), list],
+    [button(t('common.cancel'), () => m.close()), button(t('common.save'), save, 'primary')],
+  );
 }
 
-function walletRow(id: string, name: string, address: string, kind: keyof typeof KIND_LABEL, demo: boolean): HTMLElement {
+function walletRow(id: string, name: string, address: string, kind: keyof typeof KIND_LABEL, demo: boolean, group = ''): HTMLElement {
   const explorerChain = chainsForKind(kind)[0]!;
   return h(
     'li',
     { class: 'wallet-row' },
-    h('div', { class: 'wallet-main' }, h('div', { class: 'wallet-name' }, name, h('span', { class: 'badge kind' }, KIND_LABEL[kind])), h('div', { class: 'mono muted small', title: address }, shortAddress(address, 10, 8))),
+    h('div', { class: 'wallet-main' }, h('div', { class: 'wallet-name' }, name, h('span', { class: 'badge kind' }, KIND_LABEL[kind]), group ? h('span', { class: 'badge' }, group) : null), h('div', { class: 'mono muted small', title: address }, shortAddress(address, 10, 8))),
     h(
       'div',
       { class: 'row-actions' },
@@ -103,7 +111,7 @@ function walletRow(id: string, name: string, address: string, kind: keyof typeof
       }),
       iconButton('external', t('wallets.explorer'), () => openExternal(addressUrl(explorerChain, address))),
       kind === 'evm' ? iconButton('shield', t('wallets.approvals'), () => openExternal(`https://revoke.cash/address/${address}`)) : null,
-      demo ? null : iconButton('sliders', t('wallets.rename'), () => renameDialog(id, name)),
+      demo ? null : iconButton('sliders', t('wallets.rename'), () => renameDialog(id, name, group)),
       demo
         ? null
         : iconButton('trash', t('wallets.remove'), () => {
@@ -181,7 +189,7 @@ export function walletsView(): HTMLElement {
   const demo = state.settings.demo;
   const items = demo
     ? DEMO_WALLETS.map((w) => walletRow(w.id, w.label, w.address, w.kind, true))
-    : state.wallets.map((w) => walletRow(w.id, w.label, w.address, w.kind, false));
+    : state.wallets.map((w) => walletRow(w.id, w.label, w.address, w.kind, false, w.group ?? ''));
 
   return h(
     'div',

@@ -1,3 +1,5 @@
+import { PORTFOLIO_DROP_CHOICES } from '../../core/alerts.js';
+import { dataHealthCard, privacyCard } from './trust.js';
 import { CHAINS } from '../../core/chains.js';
 import { demoFetch } from '../../core/demo.js';
 import { fetchJson, setFetch } from '../../core/http.js';
@@ -167,6 +169,16 @@ export function settingsView(): HTMLElement {
       s.notifyBalance = v;
       persist();
     })),
+    row(t('settings.portfolioDrop'), h('select', { class: 'input select', 'aria-label': t('settings.portfolioDrop'), onchange: (e: Event) => {
+      s.portfolioDropPct = Number((e.target as HTMLSelectElement).value);
+      persist();
+      notify();
+    } }, ...PORTFOLIO_DROP_CHOICES.map((n) => h('option', { value: n, selected: s.portfolioDropPct === n }, n === 0 ? t('settings.off') : t('settings.dropAtLeast', { n }))))),
+    row(t('settings.weeklyDigest'), switchEl(s.weeklyDigest, t('settings.weeklyDigest'), (v) => {
+      s.weeklyDigest = v;
+      s.lastDigestAt = v ? Date.now() : 0;
+      persist();
+    })),
     desktop
       ? row(t('settings.background'), switchEl(s.background, t('settings.background'), (v) => {
           s.background = v;
@@ -238,7 +250,7 @@ export function settingsView(): HTMLElement {
     button(t('settings.github'), () => openExternal(REPO_URL), 'ghost', 'code'),
   ]);
 
-  return h('div', { class: 'stack' }, general, networks, notifications, security, data, diagnostics, donate, about);
+  return h('div', { class: 'stack' }, general, networks, notifications, security, privacyCard(), dataHealthCard(), data, diagnostics, donate, about);
 }
 
 export { confirmDialog };

@@ -65,6 +65,8 @@ export interface Wallet {
   addedAt: number;
   /** The ENS name the address was entered as (name.eth), when it was added by name. */
   ens?: string;
+  /** Optional group name ("Savings", "Trading"...). The top bar can show one group at a time. */
+  group?: string;
 }
 
 export interface CustomToken {

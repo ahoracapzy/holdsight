@@ -314,4 +314,7 @@ export const id: Partial<Record<TranslationKey, string>> = {
   'backup.importPassword': "Kata sandi",
   'backup.wrong': "Kata sandi salah, atau berkas rusak.",
   'wallets.approvals': "Periksa persetujuan token (membuka revoke.cash)",
+  'settings.portfolioDrop': "Beri tahu jika seluruh portofolio turun dalam 24 jam",
+  'settings.dropAtLeast': "Turun {n}% atau lebih",
+  'alerts.portfolioDown': "Portofolio Anda turun {pct}% dalam 24 jam",
 };

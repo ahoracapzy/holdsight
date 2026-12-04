@@ -53,7 +53,26 @@ export class HttpError extends Error {
   }
 }
 
+const contacted = new Map<string, { count: number; last: number }>();
+
+/** The servers the app really talked to since it started (not counted in Demo Mode or in tests). Used by the privacy report. */
+export function contactedHosts(): { host: string; count: number; last: number }[] {
+  return [...contacted.entries()].map(([host, v]) => ({ host, ...v })).sort((a, b) => b.count - a.count);
+}
+
+function recordContact(url: string): void {
+  if (fetchImpl) return;
+  try {
+    const host = new URL(url).hostname.toLowerCase();
+    const prev = contacted.get(host);
+    contacted.set(host, { count: (prev?.count ?? 0) + 1, last: Date.now() });
+  } catch {
+    /* not a URL: nothing to record */
+  }
+}
+
 export async function fetchJson<T>(url: string, init: RequestInit = {}, timeoutMs = 12000): Promise<T> {
+  recordContact(url);
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {

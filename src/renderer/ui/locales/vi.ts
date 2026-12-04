@@ -314,4 +314,7 @@ export const vi: Partial<Record<TranslationKey, string>> = {
   'backup.importPassword': "Mật khẩu",
   'backup.wrong': "Sai mật khẩu hoặc tệp bị hỏng.",
   'wallets.approvals': "Kiểm tra quyền token (mở revoke.cash)",
+  'settings.portfolioDrop': "Báo khi toàn bộ danh mục giảm trong 24 giờ",
+  'settings.dropAtLeast': "Giảm {n}% trở lên",
+  'alerts.portfolioDown': "Danh mục của bạn đã giảm {pct}% trong 24 giờ",
 };

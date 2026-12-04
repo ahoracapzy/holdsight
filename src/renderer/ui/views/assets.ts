@@ -2,7 +2,7 @@ import { CHAINS, getChain, MANUAL_CHAIN_ID } from '../../core/chains.js';
 import { holdingsToCsv } from '../../core/csv.js';
 import { holdingPnl } from '../../core/pnl.js';
 import type { Holding } from '../../core/types.js';
-import { avatar, button, card, changeBadge, chainChip, emptyState, fmt, saveTextFile, scopedHoldings } from '../components.js';
+import { avatar, button, card, changeBadge, chainChip, emptyState, fmt, saveTextFile, scopedHoldings, sourceDialog } from '../components.js';
 import { h } from '../dom.js';
 import { icon } from '../icons.js';
 import { t } from '../i18n.js';
@@ -92,7 +92,7 @@ function assetRow(x: Holding): HTMLElement {
   return h(
     'tr',
     null,
-    h('td', null, h('div', { class: 'asset-cell' }, avatar(x.symbol), h('div', null, h('div', { class: 'asset-symbol' }, x.symbol), h('div', { class: 'asset-name' }, sub)))),
+    h('td', null, h('div', { class: 'asset-cell clickable', tabindex: '0', title: t('src.title'), onclick: () => sourceDialog(x), onkeydown: (e: KeyboardEvent) => e.key === 'Enter' && sourceDialog(x) }, avatar(x.symbol), h('div', null, h('div', { class: 'asset-symbol' }, x.symbol), h('div', { class: 'asset-name' }, sub)))),
     h('td', null, chainChip(x.chainId)),
     h('td', { class: 'num' }, fmt.amount(x.amount)),
     h('td', { class: 'num' }, fmt.price(x.price)),

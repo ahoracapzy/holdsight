@@ -314,4 +314,7 @@ export const nl: Partial<Record<TranslationKey, string>> = {
   'backup.importPassword': "Wachtwoord",
   'backup.wrong': "Onjuist wachtwoord of beschadigd bestand.",
   'wallets.approvals': "Token-goedkeuringen controleren (opent revoke.cash)",
+  'settings.portfolioDrop': "Waarschuw als de hele portefeuille in 24 uur daalt",
+  'settings.dropAtLeast': "Daling van {n}% of meer",
+  'alerts.portfolioDown': "Je portefeuille is in 24 uur {pct}% gedaald",
 };

@@ -57,7 +57,7 @@ export function activityView(): HTMLElement {
   const wallets = allWallets();
   if (wallets.length === 0) return emptyState(t('activity.pickWallet'), t('empty.text'), []);
 
-  const scoped = state.scope !== 'all' ? state.scope : null;
+  const scoped = state.scope !== 'all' && !state.scope.startsWith('g:') ? state.scope : null;
   if (scoped) selectedWallet = scoped;
   if (!selectedWallet || !wallets.some((w) => w.id === selectedWallet)) selectedWallet = wallets[0]!.id;
   const wallet = wallets.find((w) => w.id === selectedWallet)!;

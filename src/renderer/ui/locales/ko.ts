@@ -314,4 +314,7 @@ export const ko: Partial<Record<TranslationKey, string>> = {
   'backup.importPassword': "비밀번호",
   'backup.wrong': "비밀번호가 틀렸거나 파일이 손상되었습니다.",
   'wallets.approvals': "토큰 승인 확인 (revoke.cash 열기)",
+  'settings.portfolioDrop': "전체 포트폴리오가 24시간 동안 하락하면 알림",
+  'settings.dropAtLeast': "{n}% 이상 하락",
+  'alerts.portfolioDown': "포트폴리오가 24시간 동안 {pct}% 하락했습니다",
 };

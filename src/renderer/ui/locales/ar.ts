@@ -314,4 +314,7 @@ export const ar: Partial<Record<TranslationKey, string>> = {
   'backup.importPassword': "كلمة المرور",
   'backup.wrong': "كلمة المرور خاطئة أو الملف تالف.",
   'wallets.approvals': "فحص أذونات الرموز (يفتح revoke.cash)",
+  'settings.portfolioDrop': "تنبيه عند انخفاض المحفظة بالكامل خلال 24 ساعة",
+  'settings.dropAtLeast': "انخفاض {n}% أو أكثر",
+  'alerts.portfolioDown': "محفظتك انخفضت بنسبة {pct}% خلال 24 ساعة",
 };

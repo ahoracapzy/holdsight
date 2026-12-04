@@ -314,4 +314,7 @@ export const pt: Partial<Record<TranslationKey, string>> = {
   'backup.importPassword': "Senha",
   'backup.wrong': "Senha incorreta ou arquivo danificado.",
   'wallets.approvals': "Verificar aprovações de tokens (abre o revoke.cash)",
+  'settings.portfolioDrop': "Avisar se toda a carteira cair em 24 horas",
+  'settings.dropAtLeast': "Queda de {n}% ou mais",
+  'alerts.portfolioDown': "A sua carteira caiu {pct}% em 24 horas",
 };

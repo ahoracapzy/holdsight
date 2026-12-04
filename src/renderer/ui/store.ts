@@ -1,13 +1,15 @@
 // App state, persistence and the actions that change it.
 
-import { detectBalanceChanges, evaluateAlerts, isPriceAlert, type PriceAlert } from '../core/alerts.js';
+import { buildDigest, digestDue } from '../core/digest.js';
+import { MAX_GOALS, evaluateGoals, sanitizeGoals, type Goal } from '../core/goals.js';
+import { PORTFOLIO_DROP_CHOICES, detectBalanceChanges, evaluateAlerts, isPriceAlert, portfolioAlertStep, type PriceAlert } from '../core/alerts.js';
 import { chainsForKind, CHAINS, DEFAULT_OFF_CHAINS } from '../core/chains.js';
 import { DEMO_WALLETS, demoFetch } from '../core/demo.js';
 import { fetchFiatRate, isCurrency } from '../core/fx.js';
 import { setFetch } from '../core/http.js';
 import { DEFAULT_WATCHLIST, coinById, fetchCoinPrices } from '../core/market.js';
 import { sanitizeSnapshotCache } from '../core/cache.js';
-import { loadPortfolio } from '../core/portfolio.js';
+import { loadPortfolio, portfolioChange24h } from '../core/portfolio.js';
 import { emptySnapshot, MAX_MANUAL, sanitizeManual, withManual, type ManualHolding } from '../core/manual.js';
 import { sanitizeCostBasis, type CostBasis, MAX_BASIS } from '../core/pnl.js';
 import { addValuePoint, sanitizePoints, type ValuePoint } from '../core/snapshots.js';
@@ -33,6 +35,12 @@ export interface Settings {
   currency: string;
   /** Desktop notification when a wallet receives or sends funds. */
   notifyBalance: boolean;
+  /** Desktop notification when the whole portfolio falls by this many percent in 24 hours (0 = off). */
+  portfolioDropPct: number;
+  /** Weekly summary notification (percentages only). */
+  weeklyDigest: boolean;
+  /** When the last weekly summary was shown (0 = never). */
+  lastDigestAt: number;
   /** Keep running in the system tray when the window is closed. */
   background: boolean;
   launchAtLogin: boolean;
@@ -57,12 +65,13 @@ interface Persisted {
   updateTrack: UpdateTrack | null;
   manual: ManualHolding[];
   costBasis: CostBasis;
+  goals: Goal[];
   /** Last loaded portfolio, shown at once on the next start. Never exported. */
   snapshot?: PortfolioSnapshot;
 }
 
-export type Route = 'portfolio' | 'assets' | 'staking' | 'activity' | 'market' | 'alerts' | 'wallets' | 'settings';
-export const ROUTES: Route[] = ['portfolio', 'assets', 'staking', 'activity', 'market', 'alerts', 'wallets', 'settings'];
+export type Route = 'portfolio' | 'assets' | 'staking' | 'activity' | 'market' | 'risk' | 'alerts' | 'wallets' | 'settings';
+export const ROUTES: Route[] = ['portfolio', 'assets', 'staking', 'activity', 'market', 'risk', 'alerts', 'wallets', 'settings'];
 
 export interface AppState {
   wallets: Wallet[];
@@ -70,7 +79,7 @@ export interface AppState {
   settings: Settings;
   snapshot: PortfolioSnapshot | null;
   loading: boolean;
-  /** "all" or a wallet id. */
+  /** "all", a wallet id, or "g:<group name>". */
   scope: string;
   route: Route;
   hidden: boolean;
@@ -81,6 +90,8 @@ export interface AppState {
   manual: ManualHolding[];
   /** Average buy prices for profit and loss. */
   costBasis: CostBasis;
+  /** Goals such as "reach $100,000" or "hold 1 BTC". */
+  goals: Goal[];
   /** CoinGecko ids shown on the Market page. */
   watchlist: string[];
   /** Total portfolio value over time (saved on this computer). */
@@ -132,6 +143,9 @@ export const state: AppState = {
     demo: false,
     currency: 'USD',
     notifyBalance: true,
+    portfolioDropPct: 0,
+    weeklyDigest: false,
+    lastDigestAt: 0,
     background: false,
     launchAtLogin: false,
     autoLockMin: 0,
@@ -149,12 +163,13 @@ export const state: AppState = {
   alerts: [],
   manual: [],
   costBasis: {},
+  goals: [],
   watchlist: [...DEFAULT_WATCHLIST],
   valueHistory: [],
   money: { code: 'USD', rate: 1 },
   updateTrack: null,
   updateUi: { phase: 'idle', pct: 0, reason: null },
-  appVersion: '1.2.0',
+  appVersion: '1.3.0',
   encrypted: false,
 };
 
@@ -188,6 +203,11 @@ async function writeRaw(data: string): Promise<void> {
   }
 }
 
+/** A group name: trimmed, 1 to 30 characters, no ":" so it cannot clash with the scope format. */
+export function cleanGroup(name: string): string {
+  return name.replace(/[:\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 30);
+}
+
 function isWallet(w: unknown): w is Wallet {
   const x = w as Wallet;
   return !!x && typeof x.id === 'string' && typeof x.address === 'string' && typeof x.label === 'string' && detectAddressKind(x.address) === x.kind;
@@ -218,6 +238,7 @@ export interface ParsedData {
   updateTrack: UpdateTrack | null;
   manual: ManualHolding[];
   costBasis: CostBasis;
+  goals: Goal[];
   snapshot: PortfolioSnapshot | null;
 }
 
@@ -236,6 +257,7 @@ export function parseData(raw: string): ParsedData | null {
             kind: w.kind,
             addedAt: typeof w.addedAt === 'number' && Number.isFinite(w.addedAt) ? w.addedAt : 0,
             ...(typeof w.ens === 'string' && /^[a-z0-9.-]{1,255}$/.test(w.ens) ? { ens: w.ens } : {}),
+            ...(typeof w.group === 'string' && cleanGroup(w.group) ? { group: cleanGroup(w.group) } : {}),
           }))
         : [],
       customTokens: Array.isArray(data.customTokens) ? data.customTokens.filter(isCustomToken) : [],
@@ -246,6 +268,7 @@ export function parseData(raw: string): ParsedData | null {
       updateTrack: sanitizeTrack(data.updateTrack),
       manual: sanitizeManual(data.manual),
       costBasis: sanitizeCostBasis(data.costBasis),
+      goals: sanitizeGoals(data.goals),
       snapshot: sanitizeSnapshotCache(data.snapshot),
     };
   } catch {
@@ -265,6 +288,7 @@ export async function loadState(): Promise<void> {
     state.updateTrack = parsed.updateTrack;
     state.manual = parsed.manual;
     state.costBasis = parsed.costBasis;
+    state.goals = parsed.goals;
     state.snapshot = parsed.snapshot; // shown immediately; refresh() replaces it with fresh data
     if (parsed.settings) {
       const s = parsed.settings;
@@ -279,6 +303,9 @@ export async function loadState(): Promise<void> {
         ...(typeof s.lockHash === 'string' && typeof s.lockSalt === 'string' ? { lockHash: s.lockHash, lockSalt: s.lockSalt } : {}),
         ...(isCurrency(s.currency) ? { currency: s.currency } : {}),
         ...(typeof s.notifyBalance === 'boolean' ? { notifyBalance: s.notifyBalance } : {}),
+        ...(typeof s.portfolioDropPct === 'number' && PORTFOLIO_DROP_CHOICES.includes(s.portfolioDropPct) ? { portfolioDropPct: s.portfolioDropPct } : {}),
+        ...(typeof s.weeklyDigest === 'boolean' ? { weeklyDigest: s.weeklyDigest } : {}),
+        ...(typeof s.lastDigestAt === 'number' && Number.isFinite(s.lastDigestAt) && s.lastDigestAt >= 0 ? { lastDigestAt: s.lastDigestAt } : {}),
         ...(typeof s.background === 'boolean' ? { background: s.background } : {}),
         ...(typeof s.launchAtLogin === 'boolean' ? { launchAtLogin: s.launchAtLogin } : {}),
         ...(typeof s.autoLockMin === 'number' && [0, 5, 15, 30].includes(s.autoLockMin) ? { autoLockMin: s.autoLockMin } : {}),
@@ -316,6 +343,7 @@ export function persist(): void {
       updateTrack: state.updateTrack,
       manual: state.manual,
       costBasis: state.costBasis,
+      goals: state.goals,
       ...(!state.settings.demo && state.snapshot ? { snapshot: { ...state.snapshot, chains: [] } } : {}),
     };
     void writeRaw(JSON.stringify(data)).catch(() => {
@@ -340,9 +368,25 @@ export function hasNoData(): boolean {
   return !state.settings.demo && state.wallets.length === 0 && state.manual.length === 0;
 }
 
+/** True when the wallet belongs to the selected scope ("all", one wallet, or one group). */
+export function inScope(w: Wallet, scope = state.scope): boolean {
+  return scope === 'all' || w.id === scope || (scope.startsWith('g:') && w.group === scope.slice(2));
+}
+
+/** Wallet ids of the selected scope, or null for "all". */
+export function scopeWalletIds(): Set<string> | null {
+  if (state.scope === 'all') return null;
+  return new Set(allWallets().filter((w) => inScope(w)).map((w) => w.id));
+}
+
+/** The group names in use, sorted. */
+export function walletGroups(): string[] {
+  return [...new Set(allWallets().map((w) => w.group).filter((g): g is string => !!g))].sort((a, b) => a.localeCompare(b));
+}
+
 export function activeWallets(): Wallet[] {
   const list = state.settings.demo ? DEMO_WALLETS : state.wallets;
-  return state.scope === 'all' ? list : list.filter((w) => w.id === state.scope);
+  return list.filter((w) => inScope(w));
 }
 
 export function allWallets(): Wallet[] {
@@ -391,12 +435,50 @@ export async function refresh(): Promise<void> {
   }
 }
 
+/** True while the portfolio-drop alert has already fired and the portfolio has not recovered yet. */
+let portfolioDropFired = false;
+
 /** Things that happen after a successful refresh: value history and "money moved" notifications. */
 function afterRefresh(previous: PortfolioSnapshot | null, snapshot: PortfolioSnapshot): void {
   const complete = snapshot.chains.every((c) => c.ok) && !snapshot.pricesIncomplete;
   if (complete) {
     state.valueHistory = addValuePoint(state.valueHistory, { t: snapshot.fetchedAt, v: snapshot.totalUsd });
     persist();
+  }
+  if (complete && !state.settings.demo) {
+    const change = portfolioChange24h(snapshot.holdings);
+    const step = portfolioAlertStep(change, state.settings.portfolioDropPct, portfolioDropFired);
+    portfolioDropFired = step.fired;
+    if (step.fire && change !== null) {
+      const private_ = state.hidden || state.locked;
+      void desktopNotify(private_ ? t('alerts.balanceChanged') : t('app.name'), private_ ? t('alerts.openApp') : t('alerts.portfolioDown', { pct: Math.abs(change).toFixed(1) }));
+    }
+    const goalCheck = evaluateGoals(state.goals, snapshot.holdings);
+    if (goalCheck.newlyReached.length > 0) {
+      state.goals = goalCheck.goals;
+      persist();
+      const private_ = state.hidden || state.locked;
+      for (const g of goalCheck.newlyReached.slice(0, 3)) {
+        const text = g.kind === 'value' ? `$${g.target.toLocaleString('en-US')}` : `${formatAmount(g.target)} ${g.symbol}`;
+        void desktopNotify(private_ ? t('alerts.balanceChanged') : t('app.name'), private_ ? t('alerts.openApp') : t('goals.reachedBody', { goal: text }));
+      }
+    }
+    if (state.settings.weeklyDigest) {
+      const now = Date.now();
+      if (state.settings.lastDigestAt === 0) {
+        state.settings.lastDigestAt = now;
+        persist();
+      } else if (digestDue(true, state.settings.lastDigestAt, now)) {
+        state.settings.lastDigestAt = now;
+        persist();
+        const d = buildDigest(snapshot.holdings, state.valueHistory, now);
+        const sign = (n: number) => `${n >= 0 ? '+' : '−'}${Math.abs(n).toFixed(1)}%`;
+        const private_ = state.hidden || state.locked;
+        const body = d.change7dPct === null ? t('digest.noChange') : t('digest.body', { pct: sign(d.change7dPct) });
+        const top = d.top ? t('digest.top', { symbol: d.top.symbol, move: sign(d.top.movePct) }) : '';
+        void desktopNotify(private_ ? t('alerts.balanceChanged') : t('digest.title'), private_ ? t('alerts.openApp') : top ? `${body} ${top}` : body);
+      }
+    }
   }
   if (!state.settings.notifyBalance) return;
   const changes = detectBalanceChanges(previous, snapshot);
@@ -549,6 +631,37 @@ export function addWallet(address: string, label: string, ens?: string): { ok: t
 export function removeWallet(id: string): void {
   state.wallets = state.wallets.filter((w) => w.id !== id);
   if (state.scope === id) state.scope = 'all';
+  fixScope();
+  persist();
+}
+
+/** Back to "all" when the selected wallet or group no longer exists. */
+function fixScope(): void {
+  if (state.scope.startsWith('g:') && !state.wallets.some((w) => w.group === state.scope.slice(2))) state.scope = 'all';
+}
+
+export function setWalletGroup(id: string, group: string): void {
+  const clean = cleanGroup(group);
+  state.wallets = state.wallets.map((w) => {
+    if (w.id !== id) return w;
+    const { group: _old, ...rest } = w;
+    return clean ? { ...rest, group: clean } : rest;
+  });
+  fixScope();
+  persist();
+}
+
+export function addGoal(kind: Goal['kind'], symbol: string | null, target: number): boolean {
+  if (state.goals.length >= MAX_GOALS || !(target > 0) || !Number.isFinite(target)) return false;
+  const goal: Goal = { id: `g_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`, kind, symbol: kind === 'coin' ? (symbol ?? '').trim().toUpperCase() : null, target, createdAt: Date.now(), reachedAt: null };
+  if (kind === 'coin' && !/^[A-Z0-9._-]{1,20}$/.test(goal.symbol ?? '')) return false;
+  state.goals = [...state.goals, goal];
+  persist();
+  return true;
+}
+
+export function removeGoal(id: string): void {
+  state.goals = state.goals.filter((g) => g.id !== id);
   persist();
 }
 
@@ -633,6 +746,7 @@ export function exportData(): string {
     updateTrack: null,
     manual: state.manual,
     costBasis: state.costBasis,
+    goals: state.goals,
   };
   return JSON.stringify(data, null, 2);
 }
@@ -658,6 +772,7 @@ export function importData(raw: string): number | null {
     }
   }
   for (const [key, entry] of Object.entries(parsed.costBasis)) if (!(key in state.costBasis)) state.costBasis = { ...state.costBasis, [key]: entry };
+  for (const g of parsed.goals) if (state.goals.length < MAX_GOALS && !state.goals.some((x) => x.id === g.id)) state.goals = [...state.goals, g];
   persist();
   return added;
 }

@@ -1,4 +1,4 @@
-import { chainsForKind } from '../../core/chains.js';
+import { MANUAL_CHAIN_ID } from '../../core/chains.js';
 import { mapLimit } from '../../core/http.js';
 import { portfolioInsights, type Insight } from '../../core/insights.js';
 import { allocationByAsset, allocationByChain, portfolioChange24h } from '../../core/portfolio.js';
@@ -123,7 +123,8 @@ export function portfolioView(): HTMLElement {
   const byAsset = allocationByAsset(holdings);
   const stakedValue = holdings.filter((x) => x.kind === 'staked').reduce((s, x) => s + (x.value ?? 0), 0);
   const stableValue = holdings.filter((x) => STABLES.has(x.symbol)).reduce((s, x) => s + (x.value ?? 0), 0);
-  const enabledNetworks = new Set(wallets.flatMap((w) => chainsForKind(w.kind).filter((c) => !state.settings.disabledChains.includes(c.id)).map((c) => c.id)));
+  // Networks that really hold something (manual holdings are not a network).
+  const activeNetworks = byChain.filter((a) => a.key !== MANUAL_CHAIN_ID).length;
 
   const pnl = totalPnl(holdings, state.costBasis);
   const key = `${snap.fetchedAt}|${state.scope}`;
@@ -142,7 +143,7 @@ export function portfolioView(): HTMLElement {
       { class: 'hero-main' },
       h('div', { class: 'hero-label' }, t('dash.totalBalance')),
       h('div', { class: 'hero-total' }, fmt.usd(total)),
-      h('div', { class: 'hero-meta' }, change === null ? null : h('span', { class: `pill ${change >= 0 ? 'pill-pos' : 'pill-neg'}` }, changeBadgeText(change), h('em', null, ' 24h')), pnl === null ? null : h('span', { class: `pill ${pnl.pnl >= 0 ? 'pill-pos' : 'pill-neg'}`, title: t('pnl.totalHint', { amount: state.hidden ? '••••••' : `${pnl.pnl >= 0 ? '+' : '−'}${fmt.usd(Math.abs(pnl.pnl))}`, n: pnl.count, pct: Math.round(pnl.coverage * 100) }) }, `${t('pnl.total')} ${state.hidden ? '' : fmt.pct(pnl.pct)}`.trim()), h('span', { class: 'muted' }, wallets.length === 0 ? t('dash.manualOnly') : enabledNetworks.size === 1 ? t('dash.acrossOne') : t('dash.across', { n: enabledNetworks.size }))),
+      h('div', { class: 'hero-meta' }, change === null ? null : h('span', { class: `pill ${change >= 0 ? 'pill-pos' : 'pill-neg'}` }, changeBadgeText(change), h('em', null, ' 24h')), pnl === null ? null : h('span', { class: `pill ${pnl.pnl >= 0 ? 'pill-pos' : 'pill-neg'}`, title: t('pnl.totalHint', { amount: state.hidden ? '••••••' : `${pnl.pnl >= 0 ? '+' : '−'}${fmt.usd(Math.abs(pnl.pnl))}`, n: pnl.count, pct: Math.round(pnl.coverage * 100) }) }, `${t('pnl.total')} ${state.hidden ? '' : fmt.pct(pnl.pct)}`.trim()), h('span', { class: 'muted' }, wallets.length === 0 || activeNetworks === 0 ? t('dash.manualOnly') : activeNetworks === 1 ? t('dash.acrossOne') : t('dash.across', { n: activeNetworks }))),
     ),
     trendBox,
   );
@@ -155,7 +156,7 @@ export function portfolioView(): HTMLElement {
     h(
       'div',
       { class: 'donut-row' },
-      h('div', { class: 'donut-wrap' }, state.hidden ? donut([]) : donut(byChain), h('div', { class: 'donut-center' }, h('strong', null, String(byChain.length)), h('span', null, t('dash.networks')))),
+      h('div', { class: 'donut-wrap' }, state.hidden ? donut([]) : donut(byChain), h('div', { class: 'donut-center' }, h('strong', null, String(activeNetworks)), h('span', null, t('dash.networks')))),
       h('ul', { class: 'legend' }, ...byChain.slice(0, 6).map((a, i) => h('li', null, h('i', { class: 'dot', style: `background:${colorFor(i, a.color)}` }), h('span', { class: 'legend-name' }, a.label), h('span', { class: 'legend-val' }, `${(a.share * 100).toFixed(a.share < 0.1 ? 1 : 0)}%`)))),
     ),
   ]);
@@ -171,7 +172,7 @@ export function portfolioView(): HTMLElement {
   ]);
 
   const statsCard = card(null, [
-    h('div', { class: 'stats' }, statTile(t('dash.staked'), fmt.usd(stakedValue)), statTile(t('dash.stablecoins'), fmt.usd(stableValue)), statTile(t('dash.wallets'), String(wallets.length)), statTile(t('dash.networks'), String(enabledNetworks.size))),
+    h('div', { class: 'stats' }, statTile(t('dash.staked'), fmt.usd(stakedValue)), statTile(t('dash.stablecoins'), fmt.usd(stableValue)), statTile(t('dash.wallets'), String(wallets.length)), statTile(t('dash.networks'), String(activeNetworks))),
   ]);
 
   const top = holdings.slice(0, 8);

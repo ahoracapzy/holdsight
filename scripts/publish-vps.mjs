@@ -5,7 +5,10 @@
 //
 // Options:  --dir release   folder with the installers, update.json and update.json.sig (default: release)
 //           --port 22       SSH port        --dry-run   only show what would be done
+//           --from-github   light mode: your server downloads the installers from the GitHub release itself and checks their SHA-256,
+//                           so from home you only send the two small files (update.json and update.json.sig). The release must exist on GitHub first.
 // It uses the ssh and scp programs that come with Windows 10/11 and Git Bash; they ask for your password or use your SSH key.
+import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -48,9 +51,14 @@ if (installers.length === 0) fail(`No Holdsight installers for ${version} found 
 const dest = `${user}@${host}`;
 const sshBase = ['-p', port, '-o', 'BatchMode=no'];
 const scpBase = ['-P', port];
+const fromGithub = args.includes('--from-github');
+const sha = (f) => createHash('sha256').update(readFileSync(join(dir, f))).digest('hex');
+// Light mode: the server fetches each installer from the GitHub release and keeps it only if the SHA-256 matches the file that was signed.
+const fetchOnServer = (f) =>
+  `cd '${remoteDir}/v${version}' && curl -fsSL --retry 3 --max-time 900 -o '${f}.part' 'https://github.com/ahoracapzy/holdsight/releases/download/v${version}/${f}' && echo '${sha(f)}  ${f}.part' | sha256sum -c - && mv -f '${f}.part' '${f}'`;
 const steps = [
   ['ssh', [...sshBase, dest, `mkdir -p '${remoteDir}/v${version}'`]],
-  ...installers.map((f) => ['scp', [...scpBase, join(dir, f), `${dest}:${remoteDir}/v${version}/${f}`]]),
+  ...installers.map((f) => (fromGithub ? ['ssh', [...sshBase, dest, fetchOnServer(f)]] : ['scp', [...scpBase, join(dir, f), `${dest}:${remoteDir}/v${version}/${f}`]])),
   ['scp', [...scpBase, join(dir, 'update.json.sig'), `${dest}:${remoteDir}/update.json.sig.new`]],
   ['scp', [...scpBase, join(dir, 'update.json'), `${dest}:${remoteDir}/update.json.new`]],
   ['ssh', [...sshBase, dest, `cd '${remoteDir}' && chmod 644 update.json.new update.json.sig.new v${version}/* && mv -f update.json.sig.new update.json.sig && mv -f update.json.new update.json`]],

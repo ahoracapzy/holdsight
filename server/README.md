@@ -76,6 +76,12 @@ npm run update:publish -- --target root@YOUR_SERVER:/var/www/holdsight-updates -
 npm run update:check -- https://example.com/holdsight/            # confirm it works as the app sees it
 ```
 
+**Light mode (slow home internet).** Let GitHub build the release, download its `Holdsight-*` files into `release/`, sign them, then add `--from-github` to the publish command. Your server downloads the installers from GitHub itself and checks their SHA-256 before using them; from home only the two small files are sent.
+
+```bash
+npm run update:publish -- --target root@YOUR_SERVER:/var/www/holdsight-updates --version 1.3.0 --from-github
+```
+
 `update:publish` copies the installer first and swaps the two small files in last, each with one rename, so nobody ever sees half an update. It uses `ssh` and `scp` (included in Windows 10/11 and Git Bash). If your server is only reachable through a VPN, switch the VPN on first.
 
 Upload the same `update.json` and `update.json.sig` to the GitHub release as well. Then GitHub works as a backup source.

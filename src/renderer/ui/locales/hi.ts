@@ -314,4 +314,7 @@ export const hi: Partial<Record<TranslationKey, string>> = {
   'backup.importPassword': "पासवर्ड",
   'backup.wrong': "गलत पासवर्ड, या फ़ाइल खराब है।",
   'wallets.approvals': "टोकन अनुमतियाँ जाँचें (revoke.cash खुलेगा)",
+  'settings.portfolioDrop': "पूरा पोर्टफोलियो 24 घंटे में गिरे तो सूचित करें",
+  'settings.dropAtLeast': "{n}% या उससे अधिक गिरावट",
+  'alerts.portfolioDown': "आपका पोर्टफोलियो 24 घंटे में {pct}% गिरा है",
 };

@@ -13,10 +13,13 @@ mkdirSync(join(dist, 'renderer'), { recursive: true });
 // Prefer the project's own TypeScript; fall back to one on PATH.
 const exe = process.platform === 'win32' ? 'tsc.cmd' : 'tsc';
 const local = join(root, 'node_modules', '.bin', exe);
-execFileSync(existsSync(local) ? local : exe, ['-p', join(root, 'tsconfig.renderer.json')], {
+// On Windows the .cmd file needs a shell, which splits paths at spaces (for example "C:\\My Projects\\holdsight"): quote everything then.
+const win = process.platform === 'win32';
+const q = (x) => (win ? `"${x}"` : x);
+execFileSync(q(existsSync(local) ? local : exe), ['-p', q(join(root, 'tsconfig.renderer.json'))], {
   stdio: 'inherit',
   cwd: root,
-  shell: process.platform === 'win32',
+  shell: win,
 });
 
 cpSync(join(root, 'src', 'renderer', 'static'), join(dist, 'renderer'), { recursive: true });

@@ -34,6 +34,19 @@ export function evaluateAlerts(alerts: PriceAlert[], priceOf: (coinId: string) =
   return { alerts: next, fired };
 }
 
+/**
+ * Portfolio alert: fires once when the 24-hour change of the whole portfolio falls to -pct percent or lower.
+ * It arms itself again once the change recovers to half of that, so it never repeats while the portfolio hovers around the limit.
+ */
+export function portfolioAlertStep(change24h: number | null, pct: number, wasFired: boolean): { fire: boolean; fired: boolean } {
+  if (!(pct > 0) || change24h === null || !Number.isFinite(change24h)) return { fire: false, fired: wasFired };
+  if (change24h <= -pct) return { fire: !wasFired, fired: true };
+  if (wasFired && change24h > -pct / 2) return { fire: false, fired: false };
+  return { fire: false, fired: wasFired };
+}
+
+export const PORTFOLIO_DROP_CHOICES = [0, 5, 10, 15, 20, 30];
+
 export function isPriceAlert(x: unknown): x is PriceAlert {
   const a = x as PriceAlert;
   return (

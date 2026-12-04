@@ -8,7 +8,7 @@ import type { Holding } from '../core/types.js';
 import { h, type Child } from './dom.js';
 import { icon } from './icons.js';
 import { getLanguage, t } from './i18n.js';
-import { state } from './store.js';
+import { scopeWalletIds, state } from './store.js';
 
 const MASK = '••••••';
 
@@ -32,7 +32,8 @@ export function scopedHoldings(): Holding[] {
   // Only count wallets that still exist, so a removed wallet disappears at once, before the refresh finishes.
   const live = new Set((state.settings.demo ? DEMO_WALLETS : state.wallets).map((w) => w.id));
   if (!state.settings.demo && state.manual.length > 0) live.add('manual');
-  const list = snap.holdings.filter((x) => live.has(x.walletId) && (state.scope === 'all' || x.walletId === state.scope));
+  const ids = scopeWalletIds();
+  const list = snap.holdings.filter((x) => live.has(x.walletId) && (ids === null || ids.has(x.walletId)));
   return mergeHoldings(list);
 }
 
@@ -109,11 +110,27 @@ export async function copyText(text: string): Promise<void> {
   else await navigator.clipboard?.writeText(text);
 }
 
-/** Holding rows shared by the Assets and Staking tables. */
+/** "Where does this number come from?" for one holding. */
+export function sourceDialog(x: Holding): void {
+  const chain = getChain(x.chainId);
+  const how =
+    x.chainId === MANUAL_CHAIN_ID ? t('src.howManual') : chain.kind === 'evm' ? t('src.howEvm') : chain.kind === 'solana' ? t('src.howSolana') : chain.kind === 'bitcoin' ? t('src.howBitcoin') : t('src.howTron');
+  const line = (label: string, value: Child): HTMLElement => h('div', { class: 'src-line' }, h('div', { class: 'muted small' }, label), h('div', null, value));
+  const body: Child[] = [
+    line(t('src.balance'), `${fmt.amount(x.amount)} ${x.symbol} · ${how}`),
+    line(t('src.price'), x.price === null ? t('src.noPrice') : t('src.priceFrom', { key: x.priceKey ?? '—', price: fmt.price(x.price), change: x.change24h === null ? '—' : fmt.pct(x.change24h) })),
+    line(t('src.value'), x.value === null || x.price === null ? '—' : t('src.formula', { amount: fmt.amount(x.amount), price: fmt.price(x.price), value: fmt.usd(x.value) })),
+  ];
+  if (x.address) body.push(line(t('src.contract'), h('span', { class: 'mono small' }, x.address)));
+  if (x.kind === 'staked') body.push(h('p', { class: 'muted small' }, t('src.staked')));
+  const m = modal(`${x.symbol} · ${x.chainId === MANUAL_CHAIN_ID ? t('manual.chain') : chain.name}`, body, [button(t('common.close'), () => m.close())]);
+}
+
+/** Holding rows shared by the Assets and Staking tables. Click a row to see where its numbers come from. */
 export function holdingRow(x: Holding, showKind = false): HTMLElement {
   return h(
     'tr',
-    null,
+    { class: 'clickable', tabindex: '0', title: t('src.title'), onclick: () => sourceDialog(x), onkeydown: (e: KeyboardEvent) => e.key === 'Enter' && sourceDialog(x) },
     h('td', null, h('div', { class: 'asset-cell' }, avatar(x.symbol), h('div', null, h('div', { class: 'asset-symbol' }, x.symbol), h('div', { class: 'asset-name' }, x.name, showKind && x.note ? ` · ${x.note}` : '')))),
     h('td', null, chainChip(x.chainId)),
     h('td', { class: 'num' }, fmt.amount(x.amount)),

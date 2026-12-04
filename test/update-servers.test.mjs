@@ -253,6 +253,19 @@ describe('update scripts: your own server', () => {
     assert.match(lines[4], /mv -f update\.json\.sig\.new update\.json\.sig && mv -f update\.json\.new update\.json/);
     assert.match(r.stdout, /nothing was sent/i);
   });
+  it('--from-github lets the server download the installer and only sends the two small files from home', () => {
+    const { dir, home } = releaseDir();
+    run('sign-release.mjs', ['--version', '1.2.0', '--dir', dir], { HOME: home, USERPROFILE: home });
+    const r = run('publish-vps.mjs', ['--target', 'root@10.77.77.1:/var/www/holdsight-updates', '--version', '1.2.0', '--dir', dir, '--dry-run', '--from-github']);
+    assert.equal(r.status, 0, r.stderr);
+    const lines = r.stdout.split('\n').filter((l) => /^\s+(ssh|scp) /.test(l));
+    assert.equal(lines.length, 5);
+    assert.match(lines[1], /^\s+ssh /);
+    assert.match(lines[1], /curl .*github\.com\/ahoracapzy\/holdsight\/releases\/download\/v1\.2\.0\/Holdsight-Setup-1\.2\.0-x64\.exe/);
+    assert.match(lines[1], /sha256sum -c/);
+    assert.ok(!lines.slice(1, 2).some((l) => /^\s+scp /.test(l)), 'the installer is not uploaded from home');
+    assert.match(lines[2], /scp .*update\.json\.sig\.new/);
+  });
   it('publishing refuses odd targets, wrong versions and missing files', () => {
     const { dir, home } = releaseDir();
     run('sign-release.mjs', ['--version', '1.2.0', '--dir', dir], { HOME: home, USERPROFILE: home });

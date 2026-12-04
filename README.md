@@ -40,6 +40,9 @@ It never asks for a private key or seed phrase and it **cannot move your funds**
 | **Profit and loss** | Enter your average buy price once per coin and see profit or loss in dollars and percent, per asset and for the whole portfolio. Saved only on your computer. |
 | **Staking** | stETH, wstETH, rETH, cbETH, weETH, JitoSOL, mSOL, sAVAX, native Solana stake accounts and frozen TRX are found and counted. |
 | **Price alerts and wallet notifications** | Native desktop notifications when a coin crosses your price, or when money arrives or leaves a wallet. Runs quietly in the tray. |
+| **Risk page** | How what you hold today behaved over 30 or 90 days next to Bitcoin and Ethereum: change, yearly volatility, biggest drop, best and worst day, an "if Bitcoin falls" estimate and a concentration check. Deposits do not distort it. |
+| **Trust cards** | A **privacy report** (every server the app can contact and what it can see) and **data health** (what loaded, what failed, which assets have no price). Click an asset to see where its balance and price come from. |
+| **Goals, groups, weekly summary** | "Reach $100,000" or "hold 1 BTC" with a notification, wallet groups (Savings, Trading) in the top bar, a weekly summary and an alert when the whole portfolio drops. |
 | **Value history** | Your portfolio value over 7 days, 30 days, 90 days or everything, saved on your computer. |
 | **Good to know** | Short facts about your portfolio: concentration in one coin, assets without a price (so a total is never silently too low), the biggest 24 hour move. |
 | **Privacy by design** | One-click "hide balances", optional PIN lock with auto-lock, dark and light themes. |
@@ -144,6 +147,8 @@ A **watchlist** of coins with price and 24 hour change (add and remove as you li
 
 - **Price alerts:** "tell me when BTC is above or below a price". When one triggers you get a desktop notification and the alert switches off until you turn it on again.
 - **Wallet notifications:** a notification when money arrives in or leaves a wallet (switch in Settings). Manual holdings never raise these.
+- **Goals:** "reach $100,000" or "hold 1 BTC", with a progress bar and one notification when you get there.
+- **Whole-portfolio alert and weekly summary** (Settings): a notification when the portfolio is down 5 to 30 percent in 24 hours, and a weekly summary with percentages only.
 - **Send test notification** checks that your system allows notifications. With **Keep running in the tray** on, closing the window keeps Holdsight working quietly next to the clock.
 
 ### 13. Settings

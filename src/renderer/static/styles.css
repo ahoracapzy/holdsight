@@ -407,3 +407,18 @@ a { color: inherit; text-decoration: none; }
 :root[data-theme="light"] .demo-badge { color: #ffffff; }
 :root[data-theme="light"] .tab.active { background: rgba(91, 75, 240, 0.14); }
 :root[data-theme="light"] .nav-item.active { background: linear-gradient(135deg, rgba(91, 75, 240, 0.16), rgba(0, 166, 214, 0.1)); }
+
+/* 1.3.0: risk page, goals, trust cards, "where is this number from" */
+.risk-line { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 0; }
+.privacy-item { padding: 10px 0; border-bottom: 1px solid var(--line, rgba(127, 127, 160, 0.18)); }
+.privacy-item:last-child { border-bottom: 0; }
+.warn-text { color: var(--warn); }
+.goal-row .wallet-main { flex: 1; min-width: 0; }
+.goal-bar { height: 6px; border-radius: 6px; background: var(--track); margin: 8px 0 6px; overflow: hidden; }
+.goal-bar i { display: block; height: 100%; border-radius: 6px; background: linear-gradient(90deg, var(--accent, #7c6cff), #00a6d6); }
+tr.clickable { cursor: pointer; }
+tr.clickable:hover td, tr.clickable:focus-visible td { background: rgba(127, 127, 200, 0.08); }
+.src-line { padding: 8px 0; }
+.src-line .mono { word-break: break-all; }
+.asset-cell.clickable { cursor: pointer; }
+.asset-cell.clickable:hover .asset-symbol, .asset-cell.clickable:focus-visible .asset-symbol { text-decoration: underline; }

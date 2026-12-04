@@ -314,4 +314,7 @@ export const ja: Partial<Record<TranslationKey, string>> = {
   'backup.importPassword': "パスワード",
   'backup.wrong': "パスワードが違うか、ファイルが壊れています。",
   'wallets.approvals': "トークン承認を確認(revoke.cash を開く)",
+  'settings.portfolioDrop': "ポートフォリオ全体が24時間で下落したら通知",
+  'settings.dropAtLeast': "{n}%以上の下落",
+  'alerts.portfolioDown': "ポートフォリオが24時間で{pct}%下落しました",
 };

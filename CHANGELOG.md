@@ -4,6 +4,30 @@ All notable changes to Holdsight are listed here. The format follows [Keep a Cha
 
 ## [Unreleased]
 
+## [1.3.0]
+
+A big release: trust, risk and organisation. It also contains everything from 1.2.1 below.
+
+### Added
+- **Risk page.** How the holdings you own today behaved over 30 or 90 days, next to Bitcoin and Ethereum: change, yearly volatility, biggest drop from a peak, best and worst day. Deposits and withdrawals do not change these numbers, because today's holdings are priced over past days. Also a "if Bitcoin falls 10, 30 or 50 percent" estimate (from beta and correlation) and a concentration check.
+- **Data health** (Settings): which network checks worked in the last refresh, which failed and why, which assets have no price, and how old the data is.
+- **Privacy report** (Settings): every public server the app may contact, what each one can see (wallet address, coins or only a currency), and how many requests really went out in this session. The list is checked by a test against the allowed hosts of the app.
+- **"Where this number comes from"**: click any row in Assets or Staking to see how the balance was read, the price source and the calculation.
+- **Goals** (Alerts page): "reach $100,000" or "hold 1 BTC", with progress bars and a notification when a goal is reached (once).
+- **Wallet groups**: give wallets a group name (Savings, Trading...) and show one group at a time from the top bar.
+- **Weekly summary** notification: percentages only, so nothing private appears on the desktop (Settings, Notifications; off by default).
+- Persian translation of all new screens. Other languages show these new texts in English until they are translated.
+
+## [1.2.1]
+
+### Added
+- **Portfolio alert:** a desktop notification when the whole portfolio is down 5, 10, 15, 20 or 30 percent or more in 24 hours (Settings, Notifications; off by default). It fires once and arms itself again after the portfolio recovers; the text is generic while balances are hidden or the app is locked. Translated into all 18 other languages.
+- **Light update sending:** `npm run update:publish -- --from-github ...` lets your own server download the installers from the GitHub release and check their SHA-256 itself, so from home you only send the two small signed files.
+
+### Fixed
+- **"Active networks"** now counts the networks that really hold something in the current view (manual holdings are not a network). Before, it counted every enabled network of every wallet, and showed 0 when only manual holdings existed.
+- The build no longer fails on Windows when the project folder has a space in its path.
+
 ## [1.2.0]
 
 The app is now called **Holdsight** (it was "Zimo Folio"). Same update key, so nothing about how updates are trusted changes.

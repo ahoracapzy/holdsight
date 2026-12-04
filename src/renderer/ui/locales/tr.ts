@@ -314,4 +314,7 @@ export const tr: Partial<Record<TranslationKey, string>> = {
   'backup.importPassword': "Parola",
   'backup.wrong': "Yanlış parola ya da bozuk dosya.",
   'wallets.approvals': "Token onaylarını kontrol et (revoke.cash açılır)",
+  'settings.portfolioDrop': "Tüm portföy 24 saatte düşerse bildir",
+  'settings.dropAtLeast': "%{n} veya daha fazla düşüş",
+  'alerts.portfolioDown': "Portföyünüz 24 saatte %{pct} düştü",
 };

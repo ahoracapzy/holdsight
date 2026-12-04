@@ -314,4 +314,7 @@ export const zh: Partial<Record<TranslationKey, string>> = {
   'backup.importPassword': "密码",
   'backup.wrong': "密码错误,或文件已损坏。",
   'wallets.approvals': "检查代币授权(打开 revoke.cash)",
+  'settings.portfolioDrop': "整个投资组合在24小时内下跌时提醒",
+  'settings.dropAtLeast': "下跌 {n}% 或更多",
+  'alerts.portfolioDown': "你的投资组合在24小时内下跌了 {pct}%",
 };
