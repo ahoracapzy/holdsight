@@ -4,6 +4,12 @@ All notable changes to Holdsight are listed here. The format follows [Keep a Cha
 
 ## [Unreleased]
 
+## [1.3.1]
+
+### Fixed
+- **In-app update of a big installer failed ("Update not completed").** The download had a fixed time limit of 20 seconds for the whole file, so any installer that took longer (about 115 MB) was cut off on every server. Now only a frozen connection (30 seconds without any data) is stopped; a slow but steady download may take as long as it needs. If you are on 1.2.0 or 1.3.0 install 1.3.1 once by hand; after that updates work by themselves.
+- The build workflows switch GitHub's actions to Node 24 (the Node 20 warning).
+
 ## [1.3.0]
 
 A big release: trust, risk and organisation. It also contains everything from 1.2.1 below.

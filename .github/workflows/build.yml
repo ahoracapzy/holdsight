@@ -21,6 +21,10 @@ concurrency:
 permissions:
   contents: write
 
+# The actions used here still run on Node 20 inside GitHub; this switches them to Node 24 (Node 20 is being retired).
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
+
 jobs:
   test:
     name: Tests

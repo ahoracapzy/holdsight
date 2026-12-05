@@ -8,7 +8,7 @@ const { app, BrowserWindow, Menu, Notification, Tray, clipboard, dialog, ipcMain
 const fs = require('node:fs');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
-const { createUpdater } = require('./updater.cjs');
+const { createUpdater, guardStream } = require('./updater.cjs');
 const { MAX_BODY_BYTES, isSafeExternalUrl, isSafeSaveName, mimeFor, resolveAppFile, sanitizeHeaders, validateFetchRequest } = require('./security.cjs');
 
 const APP_SCHEME = 'holdsight';
@@ -205,9 +205,9 @@ function writeMirrors(list) {
 }
 
 function buildUpdater() {
-  const guarded = async (url) => {
+  const guarded = async (url, signal = AbortSignal.timeout(20_000)) => {
     if (!updater || !updater.isAllowed(url)) throw new Error('Address not allowed');
-    const response = await net.fetch(url, { method: 'GET', redirect: 'follow', signal: AbortSignal.timeout(20_000) });
+    const response = await net.fetch(url, { method: 'GET', redirect: 'follow', signal });
     if (response.url && !updater.isAllowed(response.url)) throw new Error('Blocked redirect');
     if (response.status === 404) throw Object.assign(new Error('Not found'), { notFound: true });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
@@ -230,9 +230,17 @@ function buildUpdater() {
       return body;
     },
     openStream: async (url) => {
-      const response = await guarded(url);
+      // 20 seconds to get the answer, then the installer may take as long as it needs: only 30 seconds without any data stops it.
+      const controller = new AbortController();
+      const answerTimer = setTimeout(() => controller.abort(), 20_000);
+      let response;
+      try {
+        response = await guarded(url, controller.signal);
+      } finally {
+        clearTimeout(answerTimer);
+      }
       const length = Number(response.headers.get('content-length'));
-      return { stream: response.body, length: Number.isFinite(length) && length > 0 ? length : null, finalUrl: response.url || url };
+      return { stream: guardStream(response.body, 30_000, () => controller.abort()), length: Number.isFinite(length) && length > 0 ? length : null, finalUrl: response.url || url };
     },
     spawnInstaller: (file, args) => {
       spawn(file, args, { detached: true, stdio: 'ignore', windowsHide: true }).unref();

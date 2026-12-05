@@ -347,3 +347,37 @@ describe('update scripts (what the owner runs)', () => {
     assert.equal(fs.existsSync(path.join(empty, 'update.json')), false);
   });
 });
+
+describe('big downloads (1.3.1)', () => {
+  const { guardStream } = require('../electron/updater.cjs');
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const bodyOf = (chunks, delayMs) => {
+    let i = 0;
+    return new ReadableStream({
+      async pull(controller) {
+        await sleep(delayMs(i));
+        if (i >= chunks.length) controller.close();
+        else controller.enqueue(chunks[i++]);
+      },
+    });
+  };
+
+  it('lets a slow but steady download take longer than the stall limit in total', async () => {
+    const chunks = Array.from({ length: 10 }, (_, i) => new Uint8Array([i]));
+    let stalled = false;
+    const got = [];
+    // 10 chunks x 40 ms = 400 ms in total, far more than the 120 ms stall limit, but never 120 ms without data
+    for await (const c of guardStream(bodyOf(chunks, () => 40), 120, () => (stalled = true))) got.push(c[0]);
+    assert.deepEqual(got, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    assert.equal(stalled, false);
+  });
+
+  it('stops a connection that stops sending data', async () => {
+    const chunks = [new Uint8Array([1]), new Uint8Array([2]), new Uint8Array([3])];
+    let stalled = false;
+    await assert.rejects(async () => {
+      for await (const c of guardStream(bodyOf(chunks, (i) => (i === 1 ? 400 : 5)), 100, () => (stalled = true))) void c;
+    }, /stalled/);
+    assert.equal(stalled, true);
+  });
+});

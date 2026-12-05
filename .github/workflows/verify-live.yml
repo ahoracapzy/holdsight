@@ -5,6 +5,10 @@ name: Verify live data
 on:
   workflow_dispatch:
 
+# The actions used here still run on Node 20 inside GitHub; this switches them to Node 24 (Node 20 is being retired).
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
+
 jobs:
   verify:
     runs-on: ubuntu-latest

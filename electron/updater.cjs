@@ -154,6 +154,44 @@ function parseManifest(bytes, knownHosts = []) {
  *   spawnInstaller(file, args)        -> void              (starts the installer detached)
  *   quit()                            -> void
  */
+/**
+ * Wraps a download body so that it only fails when NO data arrives for `stallMs`.
+ * A slow but steady download of a big installer may take as long as it needs; only a frozen connection is stopped.
+ * (A fixed time limit for the whole transfer broke every installer download that took longer than that limit.)
+ */
+async function* guardStream(body, stallMs, onStall) {
+  const reader = body.getReader();
+  try {
+    for (;;) {
+      let timer;
+      const stalled = new Promise((_, reject) => {
+        timer = setTimeout(() => {
+          try {
+            onStall();
+          } catch {
+            /* nothing more to do */
+          }
+          reject(new Error('Download stalled'));
+        }, stallMs);
+      });
+      let step;
+      try {
+        step = await Promise.race([reader.read(), stalled]);
+      } finally {
+        clearTimeout(timer);
+      }
+      if (step.done) return;
+      yield step.value;
+    }
+  } finally {
+    try {
+      await reader.cancel();
+    } catch {
+      /* already closed */
+    }
+  }
+}
+
 function createUpdater(deps) {
   const { publicKeyPem, currentVersion, platform, arch, updatesDir, getBuffer, openStream, spawnInstaller, quit, isPortable = false, onProgress = () => {}, delay = (ms) => new Promise((r) => setTimeout(r, ms)), servers = [], getMirrors = () => [], saveMirrors = () => {} } = deps;
   const publicKey = publicKeyPem ? toPublicKey(publicKeyPem) : null;
@@ -324,4 +362,4 @@ function createUpdater(deps) {
   return { check, install, cleanup, enabled: Boolean(publicKey), isAllowed: allowedNow, sources };
 }
 
-module.exports = { GITHUB_BASE, MAX_MIRRORS, normalizeBase, MANIFEST_URL, SIGNATURE_URL, MAX_MANIFEST_BYTES, MAX_INSTALLER_BYTES, ASSET_URL, DOWNLOAD_HOSTS, createUpdater, isAllowedUpdateUrl, isNewer, parseManifest, parseVersion, toPublicKey, verifySignature };
+module.exports = { guardStream, GITHUB_BASE, MAX_MIRRORS, normalizeBase, MANIFEST_URL, SIGNATURE_URL, MAX_MANIFEST_BYTES, MAX_INSTALLER_BYTES, ASSET_URL, DOWNLOAD_HOSTS, createUpdater, isAllowedUpdateUrl, isNewer, parseManifest, parseVersion, toPublicKey, verifySignature };

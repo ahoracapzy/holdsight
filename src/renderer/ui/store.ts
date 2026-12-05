@@ -169,7 +169,7 @@ export const state: AppState = {
   money: { code: 'USD', rate: 1 },
   updateTrack: null,
   updateUi: { phase: 'idle', pct: 0, reason: null },
-  appVersion: '1.3.0',
+  appVersion: '1.3.1',
   encrypted: false,
 };
 
