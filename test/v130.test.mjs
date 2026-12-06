@@ -88,6 +88,16 @@ describe('data health (1.3.0)', () => {
     assert.equal(dataHealth(snap({ chains: [] }), 1_000_000).level, 'unknown', 'a saved copy has no per-network results');
   });
 
+  it('manual holdings alone have no networks to check, but their prices still count', () => {
+    const manual = (o) => snap({ chains: [], holdings: [holding({ chainId: 'manual', walletId: 'manual' })], ...o });
+    const ok = dataHealth(manual({}), 1_000_000 + 60_000);
+    assert.equal(ok.level, 'good');
+    assert.equal(ok.manualOnly, true);
+    assert.equal(dataHealth(manual({}), 1_000_000 + 31 * 60_000).level, 'warn', 'old prices');
+    assert.equal(dataHealth(manual({ pricesIncomplete: true }), 1_000_000).level, 'warn');
+    assert.equal(dataHealth(snap({ chains: [] }), 1_000_000).manualOnly, false, 'a wallet portfolio from the saved copy stays unknown');
+  });
+
   it('lists unpriced holdings', () => {
     const h = dataHealth(snap({ holdings: [holding({ symbol: 'ZZZ', price: null, value: null }), holding({})] }), 1_000_000);
     assert.deepEqual(h.unpriced, [{ symbol: 'ZZZ', chainId: 'ethereum' }]);

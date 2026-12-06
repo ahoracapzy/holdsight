@@ -1,5 +1,6 @@
 // "Data health": which parts of the portfolio were loaded, which were not, and how fresh the prices are.
 
+import { MANUAL_CHAIN_ID } from './chains.js';
 import type { PortfolioSnapshot } from './types.js';
 
 export interface HealthRow {
@@ -16,6 +17,8 @@ export interface DataHealth {
   failed: number;
   unpriced: { symbol: string; chainId: string }[];
   ageMs: number;
+  /** Everything in the portfolio was typed in by hand, so there are no networks to check. */
+  manualOnly: boolean;
   level: 'good' | 'warn' | 'bad' | 'unknown';
 }
 
@@ -26,10 +29,11 @@ export function dataHealth(snap: PortfolioSnapshot, now = Date.now()): DataHealt
   const failed = rows.filter((r) => !r.ok).length;
   const unpriced = snap.holdings.filter((h) => h.amount > 0 && h.price === null).map((h) => ({ symbol: h.symbol, chainId: h.chainId }));
   const ageMs = Math.max(0, now - snap.fetchedAt);
+  const manualOnly = rows.length === 0 && snap.holdings.length > 0 && snap.holdings.every((h) => h.chainId === MANUAL_CHAIN_ID);
   let level: DataHealth['level'];
-  if (rows.length === 0) level = 'unknown';
-  else if (failed > 0 && failed === rows.length) level = 'bad';
+  if (rows.length === 0 && !manualOnly) level = 'unknown';
+  else if (rows.length > 0 && failed === rows.length) level = 'bad';
   else if (failed > 0 || snap.pricesIncomplete || unpriced.length > 0 || ageMs > STALE_AFTER_MS) level = 'warn';
   else level = 'good';
-  return { rows, failed, unpriced, ageMs, level };
+  return { rows, failed, unpriced, ageMs, manualOnly, level };
 }

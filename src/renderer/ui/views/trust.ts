@@ -17,6 +17,7 @@ export function dataHealthCard(): HTMLElement {
   const pill = h('span', { class: `pill ${d.level === 'good' ? 'pill-pos' : d.level === 'unknown' ? '' : 'pill-neg'}` }, levelText);
   const label = (id: string): string => state.wallets.find((w) => w.id === id)?.label ?? (id === 'manual' ? t('manual.chain') : id);
   const lines: HTMLElement[] = [h('li', { class: 'muted small' }, t('top.updated', { time: fmt.ago(snap.fetchedAt) }))];
+  if (d.manualOnly) lines.push(h('li', { class: 'small' }, t('health.manualOnly')));
   if (d.rows.length > 0) lines.push(h('li', { class: 'small' }, t('health.checks', { ok: String(d.rows.length - d.failed), total: String(d.rows.length) })));
   for (const r of d.rows.filter((x) => !x.ok).slice(0, 8)) lines.push(h('li', { class: 'small neg' }, `${label(r.walletId)} · ${getChain(r.chainId).name}: ${r.error ?? ''}`));
   if (d.unpriced.length > 0) lines.push(h('li', { class: 'small' }, t('health.unpriced', { list: [...new Set(d.unpriced.map((x) => x.symbol))].slice(0, 8).join(', ') })));

@@ -71,8 +71,10 @@ async function load(holdings: Holding[], key: string): Promise<void> {
   }
 }
 
-const plain = (v: number | null): string => (v === null || !Number.isFinite(v) ? '—' : `${v.toFixed(1)}%`);
-const signed = (v: number | null): string => (v === null || !Number.isFinite(v) ? '—' : fmt.pct(Number(v.toFixed(1))));
+// A number inside right-to-left text (Arabic, Persian) can lose its sign or its % position: keep each number in its own left-to-right island.
+const ltr = (s: string): string => `\u2066${s}\u2069`;
+const plain = (v: number | null): string => (v === null || !Number.isFinite(v) ? '—' : ltr(`${v.toFixed(1)}%`));
+const signed = (v: number | null): string => (v === null || !Number.isFinite(v) ? '—' : ltr(fmt.pct(Number(v.toFixed(1)))));
 
 function compareTable(r: Result): HTMLElement {
   const cols: [string, RiskSummary | null][] = [[t('risk.you'), r.you], ['Bitcoin', r.btc], ['Ethereum', r.eth]];

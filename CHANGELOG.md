@@ -4,6 +4,15 @@ All notable changes to Holdsight are listed here. The format follows [Keep a Cha
 
 ## [Unreleased]
 
+## [1.3.2]
+
+### Added
+- The new 1.3.0 screens (Risk, Goals, Data health, Privacy report, wallet groups, weekly summary, "where this number comes from") are now translated into all 19 languages.
+
+### Fixed
+- Data health no longer says "Refresh once" when your portfolio has only manual holdings: it says there are no networks to check and still judges the age and the prices.
+- The Risk page text no longer says "1 largest holdings".
+
 ## [1.3.1]
 
 ### Fixed

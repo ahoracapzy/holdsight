@@ -7,14 +7,10 @@ import { LOCALES } from '../dist/renderer/ui/locales.js';
 const keys = Object.keys(en);
 const placeholders = (s) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort().join(',');
 
-// Strings that are legitimately identical in many languages (names, units, acronyms).
-// Strings added in 1.2.0. A language may leave them out: the app then shows the English text (see t() in i18n.ts).
-// Once a language does translate one, it must still be complete, keep its {placeholders} and not be empty.
-// 1.3.0 screens (risk, goals, data health, privacy report, digest, source dialog) are translated into Persian first; the other languages fall back to English until they are translated.
-const NEW_130 = /^(nav\.risk|wallets\.group|wallets\.groupPlaceholder|risk\.|health\.|privacy\.|goals\.|digest\.|settings\.weeklyDigest|src\.)/;
-const FALLBACK_OK = (k) => NEW_130.test(k);
+// Every language is complete: a new English string needs all translations.
+const FALLBACK_OK = () => false;
 
-const MAY_MATCH_ENGLISH = new Set(['app.name', 'assets.change', 'settings.ok', 'settings.privacy', 'nav.staking', 'assets.tokens', 'dash.stablecoins', 'dash.staked', 'assets.staked']);
+const MAY_MATCH_ENGLISH = new Set(['app.name', 'src.formula', 'assets.change', 'settings.ok', 'settings.privacy', 'nav.staking', 'assets.tokens', 'dash.stablecoins', 'dash.staked', 'assets.staked']);
 
 describe('translations', () => {
   it('offers exactly the languages that have a translation file', () => {

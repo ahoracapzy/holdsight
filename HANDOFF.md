@@ -1,6 +1,6 @@
 # Handoff (for whoever works on this next, human or AI)
 
-Holdsight 1.3.1 (formerly "Zimo Folio"). Electron desktop app, TypeScript renderer, no runtime dependencies.
+Holdsight 1.3.2 (formerly "Zimo Folio"). Electron desktop app, TypeScript renderer, no runtime dependencies.
 
 ## Rules that must not break
 - Read-only: never ask for, store or send a private key or seed phrase.
@@ -40,5 +40,5 @@ Token approvals inside the app (needs log queries; for now a revoke.cash link), 
 - `src/renderer/core/risk.ts`, `health.ts`, `privacy.ts`, `goals.ts`, `digest.ts`: pure functions with tests in `test/v130.test.mjs`. `privacy.ts` must list exactly the hosts of `electron/security.cjs` (a test enforces it).
 - `src/renderer/ui/views/risk.ts` (Risk page), `views/trust.ts` (data health and privacy cards in Settings), goals card in `views/alerts.ts`, source dialog in `components.ts` (`sourceDialog`).
 - Wallet groups: `Wallet.group`; scope is `"all"`, a wallet id or `"g:<name>"` (`inScope`, `scopeWalletIds` in `store.ts`).
-- New English strings from 1.3.0 are translated into Persian only; `test/locales.test.mjs` lets the other languages fall back to English for those keys (`NEW_130`). Translate them next and remove the exception.
+- Every new English string needs all 18 translations; `test/locales.test.mjs` fails otherwise. The 1.3.0 texts were translated for 1.3.2 (machine translation: ask a native speaker to review them).
 - Not done yet (ideas, by value): per-wallet cost basis lots and exchange CSV import with FIFO/HIFO, more networks (Litecoin, Dogecoin, XRP), DeFi and NFT positions, code signing.
