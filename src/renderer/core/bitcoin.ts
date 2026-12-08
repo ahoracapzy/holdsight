@@ -1,4 +1,4 @@
-// Bitcoin balance from mempool.space / Blockstream (same Esplora API, key-less).
+// Bitcoin and Litecoin balances from mempool.space / Blockstream / litecoinspace.org (the same Esplora-style API, key-less).
 
 import { unitsToNumber } from './format.js';
 import { makeHolding } from './holding.js';
@@ -25,11 +25,11 @@ export async function fetchBitcoinHoldings(walletId: string, chain: ChainInfo, a
       walletId,
       chain,
       kind: 'native',
-      symbol: 'BTC',
-      name: 'Bitcoin',
+      symbol: chain.nativeSymbol,
+      name: chain.name,
       address: null,
-      decimals: 8,
-      amount: unitsToNumber(total, 8),
+      decimals: chain.nativeDecimals,
+      amount: unitsToNumber(total, chain.nativeDecimals),
       priceKey: chain.nativePriceKey,
       ...(pending !== 0n ? { note: 'Includes unconfirmed transactions' } : {}),
     }),

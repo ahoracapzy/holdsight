@@ -1,6 +1,6 @@
 # Handoff (for whoever works on this next, human or AI)
 
-Holdsight 1.3.2 (formerly "Zimo Folio"). Electron desktop app, TypeScript renderer, no runtime dependencies.
+Holdsight 1.4.0 (formerly "Zimo Folio"). Electron desktop app, TypeScript renderer, no runtime dependencies.
 
 ## Rules that must not break
 - Read-only: never ask for, store or send a private key or seed phrase.

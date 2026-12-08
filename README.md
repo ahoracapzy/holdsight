@@ -35,9 +35,9 @@ It never asks for a private key or seed phrase and it **cannot move your funds**
 
 | | |
 | --- | --- |
-| **Every wallet in one view** | Ethereum and 12 more EVM networks (BNB Chain, Base, Arbitrum, Optimism, Polygon, Avalanche, Gnosis, Linea, Scroll, zkSync Era, Mantle, Blast), plus **Bitcoin**, **Solana** and **TRON**. 16 networks in total. |
+| **Every wallet in one view** | Ethereum and 12 more EVM networks (BNB Chain, Base, Arbitrum, Optimism, Polygon, Avalanche, Gnosis, Linea, Scroll, zkSync Era, Mantle, Blast), plus **Bitcoin**, **Litecoin**, **Dogecoin**, **XRP**, **Solana** and **TRON**. 19 networks in total. |
 | **Exchange and manual holdings** | Coins on Binance, Coinbase, a hardware wallet you do not track, or anywhere else: type the amount and Holdsight adds the live price. 77 popular coins. |
-| **Profit and loss** | Enter your average buy price once per coin and see profit or loss in dollars and percent, per asset and for the whole portfolio. Saved only on your computer. |
+| **Profit and loss** | Enter your average buy price once per coin and see profit or loss in dollars or in the currency you paid in (for example Turkish lira) and in percent, per asset and for the whole portfolio. Saved only on your computer. |
 | **Staking** | stETH, wstETH, rETH, cbETH, weETH, JitoSOL, mSOL, sAVAX, native Solana stake accounts and frozen TRX are found and counted. |
 | **Price alerts and wallet notifications** | Native desktop notifications when a coin crosses your price, or when money arrives or leaves a wallet. Runs quietly in the tray. |
 | **Risk page** | How what you hold today behaved over 30 or 90 days next to Bitcoin and Ethereum: change, yearly volatility, biggest drop, best and worst day, an "if Bitcoin falls" estimate and a concentration check. Deposits do not distort it. |
@@ -71,7 +71,7 @@ The first screen offers three ways to begin:
 
 <img src="docs/img/add-wallet.png" alt="Add wallet dialog: paste a public address or ENS name" width="900" />
 
-Paste a **public address** (never a seed phrase or private key) or an **ENS name**. Holdsight recognises the type by itself: one Ethereum-style address is checked on all enabled EVM networks at once, Bitcoin, Solana and TRON addresses are recognised by their format. Give the wallet a name if you like ("Cold storage", "Trading"). The app says it clearly in the dialog: it reads public data only and will never ask for a private key.
+Paste a **public address** (never a seed phrase or private key) or an **ENS name**. Holdsight recognises the type by itself: one Ethereum-style address is checked on all enabled EVM networks at once, Bitcoin, Litecoin, Dogecoin, XRP, Solana and TRON addresses are recognised by their format. Give the wallet a name if you like ("Cold storage", "Trading"). The app says it clearly in the dialog: it reads public data only and will never ask for a private key.
 
 ### 3. Portfolio: everything at a glance
 
@@ -245,7 +245,7 @@ An app that shows what a wallet holds using only its public address. Nobody can 
 No. You paste an address or type the amount of exchange coins by hand. There are no logins and no API keys.
 
 **Which blockchains does Holdsight support?**
-Bitcoin, Ethereum, Solana, TRON and 12 more EVM networks: BNB Chain, Base, Arbitrum, Optimism, Polygon, Avalanche, Gnosis, Linea, Scroll, zkSync Era, Mantle and Blast.
+Bitcoin, Litecoin, Dogecoin, XRP, Ethereum, Solana, TRON and 12 more EVM networks: BNB Chain, Base, Arbitrum, Optimism, Polygon, Avalanche, Gnosis, Linea, Scroll, zkSync Era, Mantle and Blast.
 
 **How is it different from an online portfolio tracker?**
 Online trackers need an account and keep your wallet list on their servers. Holdsight is a desktop app: your list of wallets, buy prices and history never leave your computer.

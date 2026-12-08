@@ -32,6 +32,7 @@ const SRC_LABEL: Record<DataSource['id'], () => string> = {
   solana: () => t('privacy.src.solana'),
   bitcoin: () => t('privacy.src.bitcoin'),
   tron: () => t('privacy.src.tron'),
+  more: () => t('privacy.src.more'),
   history: () => t('privacy.src.history'),
 };
 

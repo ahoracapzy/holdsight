@@ -281,7 +281,7 @@ async function bitcoinHistory(chain: ChainInfo, address: string): Promise<Histor
       timestamp: tx.status?.block_time ? tx.status.block_time * 1000 : null,
       direction: dir,
       title: dir === 'in' ? 'Received' : dir === 'out' ? 'Sent' : 'Self transfer',
-      amountText: `${net > 0 ? '+' : net < 0 ? '-' : ''}${formatAmount(Math.abs(net) / 1e8)} BTC`,
+      amountText: `${net > 0 ? '+' : net < 0 ? '-' : ''}${formatAmount(Math.abs(net) / 1e8)} ${chain.nativeSymbol}`,
       status: tx.status?.confirmed ? 'success' : 'pending',
       url: txUrl(chain, tx.txid),
     };
@@ -414,11 +414,13 @@ export async function fetchWalletHistory(wallet: Wallet, chainIds: string[]): Pr
         const res =
           chain.kind === 'evm'
             ? await evmHistory(chain, wallet.address)
-            : chain.kind === 'bitcoin'
+            : chain.kind === 'bitcoin' || chain.kind === 'litecoin'
               ? await bitcoinHistory(chain, wallet.address)
               : chain.kind === 'tron'
                 ? await tronHistory(chain, wallet.address)
-                : await solanaHistory(chain, wallet.address);
+                : chain.kind === 'dogecoin' || chain.kind === 'xrp'
+                  ? { items: [], warnings: [], unavailable: [chain.id] } // balances only for now: no key-less history source
+                  : await solanaHistory(chain, wallet.address);
         items.push(...res.items);
         warnings.push(...res.warnings);
         unavailable.push(...res.unavailable);

@@ -1,6 +1,8 @@
 // Orchestrates everything: fetch balances for every wallet on every network, then price them in one pass.
 
 import { fetchBitcoinHoldings } from './bitcoin.js';
+import { fetchDogecoinHoldings } from './dogecoin.js';
+import { fetchXrpHoldings } from './xrp.js';
 import { chainsForKind, getChain, MANUAL_CHAIN_ID } from './chains.js';
 import { fetchEvmHoldings } from './evm.js';
 import { mapLimit } from './http.js';
@@ -32,7 +34,14 @@ async function loadOne(wallet: Wallet, chain: ChainInfo, custom: CustomToken[]):
         break;
       }
       case 'bitcoin':
+      case 'litecoin':
         holdings = await fetchBitcoinHoldings(wallet.id, chain, wallet.address);
+        break;
+      case 'dogecoin':
+        holdings = await fetchDogecoinHoldings(wallet.id, chain, wallet.address);
+        break;
+      case 'xrp':
+        holdings = await fetchXrpHoldings(wallet.id, chain, wallet.address);
         break;
       case 'tron':
         holdings = await fetchTronHoldings(wallet.id, chain, wallet.address);
@@ -74,7 +83,7 @@ export async function loadPortfolio(input: PortfolioInput): Promise<PortfolioSna
 }
 
 function chainsForKindAll(): string[] {
-  return (['evm', 'solana', 'bitcoin', 'tron'] as const).flatMap((k) => chainsForKind(k).filter((c) => !c.defaultOff).map((c) => c.id));
+  return (['evm', 'solana', 'bitcoin', 'tron', 'litecoin', 'dogecoin', 'xrp'] as const).flatMap((k) => chainsForKind(k).filter((c) => !c.defaultOff).map((c) => c.id));
 }
 
 /** Combine the same asset held in several wallets or places into one row. */

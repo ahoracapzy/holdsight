@@ -11,7 +11,7 @@ import { avatar, button, card, changeBadge, chainChip, emptyState, fmt, scopedHo
 import { h, type Child } from '../dom.js';
 import { icon } from '../icons.js';
 import { getLanguage, t } from '../i18n.js';
-import { activeWallets, hasNoData, notify, refresh, setDemo, state } from '../store.js';
+import { activeWallets, hasNoData, notify, rateOf, refresh, setDemo, state } from '../store.js';
 import { navigate } from '../router.js';
 import { manualDialog } from './manual.js';
 import { addWalletDialog } from './wallets.js';
@@ -126,7 +126,7 @@ export function portfolioView(): HTMLElement {
   // Networks that really hold something (manual holdings are not a network).
   const activeNetworks = byChain.filter((a) => a.key !== MANUAL_CHAIN_ID).length;
 
-  const pnl = totalPnl(holdings, state.costBasis);
+  const pnl = totalPnl(holdings, state.costBasis, rateOf);
   const key = `${snap.fetchedAt}|${state.scope}`;
   if (trendKey !== key) void loadTrend(holdings, key);
 

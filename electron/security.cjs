@@ -11,6 +11,7 @@ const ALLOWED_METHODS = new Set(['GET', 'POST']);
 const ALLOWED_HOSTS = new Set([
   'coins.llama.fi', 'api.llama.fi', 'api.frankfurter.dev', 'api.frankfurter.app', 'api.routescan.io',
   'mempool.space', 'blockstream.info', 'api.trongrid.io',
+  'litecoinspace.org', 'api.blockcypher.com', 'xrplcluster.com', 's1.ripple.com',
   'ethereum-rpc.publicnode.com', 'eth.llamarpc.com', 'cloudflare-eth.com',
   'bsc-rpc.publicnode.com', 'bsc-dataseed.binance.org', 'bsc-dataseed1.defibit.io',
   'polygon-bor-rpc.publicnode.com', 'polygon-rpc.com',

@@ -273,7 +273,7 @@ describe('extra networks', () => {
   it('start switched off, so existing behaviour does not change', () => {
     assert.deepEqual(DEFAULT_OFF_CHAINS.sort(), ['blast', 'gnosis', 'linea', 'mantle', 'scroll', 'zksync']);
     assert.equal(chainsForKind('evm').length, 13);
-    assert.equal(CHAINS.filter((c) => !c.defaultOff).length, 10);
+    assert.equal(CHAINS.filter((c) => !c.defaultOff).length, 13); // 10 EVM and other networks plus Litecoin, Dogecoin and XRP (no wallets of those kinds exist yet, so nothing changes for anyone)
     for (const id of DEFAULT_OFF_CHAINS) {
       const c = CHAINS.find((x) => x.id === id);
       assert.ok(c.rpcUrls.length >= 2, `${id} has a fallback node`);

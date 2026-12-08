@@ -77,6 +77,9 @@ const SOURCES: { name: string; url: string; body?: string }[] = [
   { name: 'Solana RPC', url: CHAINS.find((c) => c.id === 'solana')!.rpcUrls[0]!, body: rpcBody('getHealth') },
   { name: 'mempool.space (Bitcoin)', url: 'https://mempool.space/api/blocks/tip/height' },
   { name: 'TronGrid', url: 'https://api.trongrid.io/wallet/getnowblock' },
+  { name: 'litecoinspace.org (Litecoin)', url: 'https://litecoinspace.org/api/blocks/tip/height' },
+  { name: 'BlockCypher (Dogecoin)', url: 'https://api.blockcypher.com/v1/doge/main' },
+  { name: 'XRP Ledger', url: 'https://xrplcluster.com', body: JSON.stringify({ method: 'server_info', params: [{}] }) },
   { name: 'Blockscout (history)', url: 'https://eth.blockscout.com/api/v2/stats' },
   { name: 'Frankfurter (exchange rates)', url: 'https://api.frankfurter.dev/v1/latest?base=USD&symbols=EUR' },
 ];

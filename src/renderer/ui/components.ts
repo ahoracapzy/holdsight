@@ -20,6 +20,8 @@ function locale(): string {
 export const fmt = {
   usd: (v: number | null | undefined): string => (state.hidden ? MASK : formatMoney(v, state.money, locale())),
   price: (v: number | null | undefined): string => formatMoneyPrice(v, state.money, locale()),
+  /** An amount that is already in the given currency (no conversion). */
+  inCurrency: (v: number | null | undefined, code: string): string => (state.hidden ? MASK : formatMoney(v, { code, rate: 1 }, locale())),
   amount: (v: number): string => (state.hidden ? MASK : formatAmount(v, locale())),
   pct: (v: number | null | undefined): string => formatPercent(v, locale()),
   ago: (ts: number): string => timeAgo(ts, Date.now(), locale()),
@@ -114,7 +116,7 @@ export async function copyText(text: string): Promise<void> {
 export function sourceDialog(x: Holding): void {
   const chain = getChain(x.chainId);
   const how =
-    x.chainId === MANUAL_CHAIN_ID ? t('src.howManual') : chain.kind === 'evm' ? t('src.howEvm') : chain.kind === 'solana' ? t('src.howSolana') : chain.kind === 'bitcoin' ? t('src.howBitcoin') : t('src.howTron');
+    x.chainId === MANUAL_CHAIN_ID ? t('src.howManual') : chain.kind === 'evm' ? t('src.howEvm') : chain.kind === 'solana' ? t('src.howSolana') : chain.kind === 'bitcoin' ? t('src.howBitcoin') : chain.kind === 'tron' ? t('src.howTron') : t('src.howEvm');
   const line = (label: string, value: Child): HTMLElement => h('div', { class: 'src-line' }, h('div', { class: 'muted small' }, label), h('div', null, value));
   const body: Child[] = [
     line(t('src.balance'), `${fmt.amount(x.amount)} ${x.symbol} · ${how}`),

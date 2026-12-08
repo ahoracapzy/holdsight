@@ -4,7 +4,7 @@
 export type Sees = 'coins' | 'currency' | 'address';
 
 export interface DataSource {
-  id: 'prices' | 'fx' | 'evm' | 'solana' | 'bitcoin' | 'tron' | 'history';
+  id: 'prices' | 'fx' | 'evm' | 'solana' | 'bitcoin' | 'tron' | 'more' | 'history';
   hosts: string[];
   /** What the server learns from the requests. Wallet addresses are the sensitive one. */
   sees: Sees;
@@ -27,6 +27,7 @@ export const DATA_SOURCES: DataSource[] = [
   { id: 'solana', hosts: ['solana-rpc.publicnode.com', 'api.mainnet-beta.solana.com'], sees: 'address' },
   { id: 'bitcoin', hosts: ['mempool.space', 'blockstream.info'], sees: 'address' },
   { id: 'tron', hosts: ['api.trongrid.io'], sees: 'address' },
+  { id: 'more', hosts: ['litecoinspace.org', 'api.blockcypher.com', 'xrplcluster.com', 's1.ripple.com'], sees: 'address' },
   { id: 'history', hosts: ['api.routescan.io', '*.blockscout.com'], sees: 'address' },
 ];
 

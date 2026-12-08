@@ -12,7 +12,7 @@ import { resetActivity } from './activity.js';
 import { manualCard } from './manual.js';
 import { addCustomToken, addWallet, notify, refresh, removeCustomToken, removeWallet, renameWallet, setWalletGroup, showToast, state, walletGroups } from '../store.js';
 
-const KIND_LABEL = { evm: 'EVM', solana: 'Solana', bitcoin: 'Bitcoin', tron: 'TRON' } as const;
+const KIND_LABEL = { evm: 'EVM', solana: 'Solana', bitcoin: 'Bitcoin', tron: 'TRON', litecoin: 'Litecoin', dogecoin: 'Dogecoin', xrp: 'XRP' } as const;
 
 function addWalletDialog(): void {
   const address = h('input', { class: 'input mono', type: 'text', placeholder: t('wallets.addressPlaceholder'), spellcheck: 'false', autocomplete: 'off', 'aria-label': t('wallets.address') });

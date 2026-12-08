@@ -5,7 +5,7 @@ import { MAX_GOALS, evaluateGoals, sanitizeGoals, type Goal } from '../core/goal
 import { PORTFOLIO_DROP_CHOICES, detectBalanceChanges, evaluateAlerts, isPriceAlert, portfolioAlertStep, type PriceAlert } from '../core/alerts.js';
 import { chainsForKind, CHAINS, DEFAULT_OFF_CHAINS } from '../core/chains.js';
 import { DEMO_WALLETS, demoFetch } from '../core/demo.js';
-import { fetchFiatRate, isCurrency } from '../core/fx.js';
+import { fetchFiatRate, isCurrency, type CurrencyCode } from '../core/fx.js';
 import { setFetch } from '../core/http.js';
 import { DEFAULT_WATCHLIST, coinById, fetchCoinPrices } from '../core/market.js';
 import { sanitizeSnapshotCache } from '../core/cache.js';
@@ -98,6 +98,8 @@ export interface AppState {
   valueHistory: ValuePoint[];
   /** Display currency and its rate; a rate of 0 means "not available, show US dollars". */
   money: { code: string; rate: number };
+  /** Exchange rates (units per US dollar) of the currencies buy prices were entered in. Not saved. */
+  rates: Record<string, number>;
   /** What the app remembers about an update it was told about (first seen, last reminder, grace period). */
   updateTrack: UpdateTrack | null;
   /** The update window / screen: nothing happening, or downloading and installing. */
@@ -167,9 +169,10 @@ export const state: AppState = {
   watchlist: [...DEFAULT_WATCHLIST],
   valueHistory: [],
   money: { code: 'USD', rate: 1 },
+  rates: {},
   updateTrack: null,
   updateUi: { phase: 'idle', pct: 0, reason: null },
-  appVersion: '1.3.2',
+  appVersion: '1.4.0',
   encrypted: false,
 };
 
@@ -572,7 +575,32 @@ export function removeFromWatchlist(id: string): void {
 // ---------- currency, updates, desktop preferences, lock ----------
 
 /** Fetch the exchange rate for the chosen display currency. `announce` shows a message when it fails. */
+/** Rate of a currency (units per US dollar) if it is known right now. */
+export function rateOf(code: string): number | null {
+  if (code === 'USD') return 1;
+  if (state.money.code === code && state.money.rate > 0) return state.money.rate;
+  return state.rates[code] ?? null;
+}
+
+/** Load the rates of the currencies the buy prices were entered in (profit and loss is measured in those). */
+export async function ensureRates(): Promise<void> {
+  const need = new Set<string>();
+  for (const e of Object.values(state.costBasis)) if (e.currency && e.currency !== 'USD' && isCurrency(e.currency)) need.add(e.currency);
+  if (need.size === 0) return;
+  setFetch(state.settings.demo ? demoFetch : null);
+  let changed = false;
+  for (const code of need) {
+    const rate = await fetchFiatRate(code as CurrencyCode);
+    if (rate !== null && state.rates[code] !== rate) {
+      state.rates = { ...state.rates, [code]: rate };
+      changed = true;
+    }
+  }
+  if (changed) notify();
+}
+
 export async function updateMoney(announce: boolean): Promise<void> {
+  void ensureRates();
   const code = state.settings.currency;
   if (code === 'USD' || !isCurrency(code)) {
     state.money = { code: 'USD', rate: 1 };
@@ -710,8 +738,8 @@ export function removeManualHolding(id: string): void {
   persist();
 }
 
-/** Set the average buy price (US dollars) for an asset, or clear it with null. */
-export function setCostBasis(priceKey: string, symbol: string, usdPrice: number | null): boolean {
+/** Set the average buy price (in the given currency, US dollars by default) for an asset, or clear it with null. */
+export function setCostBasis(priceKey: string, symbol: string, usdPrice: number | null, currency = 'USD'): boolean {
   if (!priceKey || priceKey.length > 120) return false;
   if (usdPrice === null) {
     const { [priceKey]: _gone, ...rest } = state.costBasis;
@@ -721,8 +749,10 @@ export function setCostBasis(priceKey: string, symbol: string, usdPrice: number 
   }
   if (!Number.isFinite(usdPrice) || usdPrice <= 0 || usdPrice > 1e12) return false;
   if (!(priceKey in state.costBasis) && Object.keys(state.costBasis).length >= MAX_BASIS) return false;
-  state.costBasis = { ...state.costBasis, [priceKey]: { price: usdPrice, symbol: symbol.slice(0, 20) } };
+  if (currency !== 'USD' && !isCurrency(currency)) return false;
+  state.costBasis = { ...state.costBasis, [priceKey]: { price: usdPrice, symbol: symbol.slice(0, 20), ...(currency !== 'USD' ? { currency } : {}) } };
   persist();
+  void ensureRates();
   return true;
 }
 

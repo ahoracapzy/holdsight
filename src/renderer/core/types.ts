@@ -1,6 +1,6 @@
 // Shared types for Holdsight. Pure data shapes, no logic.
 
-export type ChainKind = 'evm' | 'solana' | 'bitcoin' | 'tron';
+export type ChainKind = 'evm' | 'solana' | 'bitcoin' | 'tron' | 'litecoin' | 'dogecoin' | 'xrp';
 export type HoldingKind = 'native' | 'token' | 'staked';
 
 export interface ChainInfo {

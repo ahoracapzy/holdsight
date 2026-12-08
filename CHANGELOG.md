@@ -4,6 +4,12 @@ All notable changes to Holdsight are listed here. The format follows [Keep a Cha
 
 ## [Unreleased]
 
+## [1.4.0]
+
+### Added
+- **Three new networks: Litecoin, Dogecoin and XRP.** Paste an address and the app recognises it (Litecoin: L…, M… and ltc1…; Dogecoin: D…, 9… and A…; XRP: r…). Balances come from key-less public servers (litecoinspace.org, BlockCypher, public XRP Ledger servers) that are now in the allowed list and in the privacy report. XRP shows XRP only (no issued tokens yet). Transaction history is available for Litecoin; Dogecoin and XRP show balances only for now. The Connection test in Settings checks the new servers too.
+- **Profit and loss in the currency you paid in.** When you set a buy price you now choose its currency (US dollar, euro, Turkish lira and the other supported ones). Profit, loss and percent are measured in that currency, so someone who bought in lira sees a lira result and not a dollar result converted at today's rate. Totals and the CSV file use dollar equivalents at today's rate. Buy prices saved before stay in US dollars.
+
 ## [1.3.2]
 
 ### Added

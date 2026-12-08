@@ -7,7 +7,7 @@ import { h } from '../dom.js';
 import { icon } from '../icons.js';
 import { t } from '../i18n.js';
 import { navigate } from '../router.js';
-import { hasNoData, notify, persist, showToast, state } from '../store.js';
+import { hasNoData, notify, persist, rateOf, showToast, state } from '../store.js';
 import { buyPriceDialog } from './pnl.js';
 
 type KindFilter = 'all' | 'token' | 'native' | 'staked';
@@ -33,7 +33,7 @@ function sortValue(x: Holding, key: SortKey): string | number | null {
     case 'value':
       return x.value;
     case 'pnl':
-      return holdingPnl(x, state.costBasis)?.pnl ?? null;
+      return holdingPnl(x, state.costBasis, rateOf)?.pnlUsd ?? null;
   }
 }
 
@@ -81,10 +81,10 @@ function head(): HTMLElement {
 
 function pnlCell(x: Holding): HTMLElement {
   if (!x.priceKey || x.value === null) return h('td', { class: 'num muted' }, '—');
-  const p = holdingPnl(x, state.costBasis);
+  const p = holdingPnl(x, state.costBasis, rateOf);
   const edit = h('button', { class: 'link-btn', type: 'button', title: p ? t('pnl.edit') : t('pnl.none'), 'aria-label': p ? t('pnl.edit') : t('pnl.set'), onclick: () => buyPriceDialog(x.priceKey!, x.symbol) }, p ? fmt.pct(p.pct) : t('pnl.set'));
   if (!p) return h('td', { class: 'num' }, edit);
-  return h('td', { class: 'num' }, h('div', { class: p.pnl >= 0 ? 'pos strong' : 'neg strong' }, state.hidden ? '••••••' : `${p.pnl >= 0 ? '+' : '−'}${fmt.usd(Math.abs(p.pnl))}`), h('div', { class: 'small' }, edit));
+  return h('td', { class: 'num' }, h('div', { class: p.pnl >= 0 ? 'pos strong' : 'neg strong' }, state.hidden ? '••••••' : `${p.pnl >= 0 ? '+' : '−'}${fmt.inCurrency(Math.abs(p.pnl), p.currency)}`), h('div', { class: 'small' }, edit));
 }
 
 function assetRow(x: Holding): HTMLElement {
@@ -173,7 +173,7 @@ export function assetsView(): HTMLElement {
     button(t('common.exportCsv'), () => {
       const rate = state.money.rate > 0 ? state.money.rate : 1;
       const code = state.money.rate > 0 ? state.money.code : 'USD';
-      const csv = holdingsToCsv(sorted(visible), (id) => (id === MANUAL_CHAIN_ID ? t('manual.chain') : getChain(id).name), code, rate, state.costBasis);
+      const csv = holdingsToCsv(sorted(visible), (id) => (id === MANUAL_CHAIN_ID ? t('manual.chain') : getChain(id).name), code, rate, state.costBasis, rateOf);
       void saveTextFile('holdsight-assets.csv', csv).then((ok) => ok && showToast(t('common.saved')));
     }, 'ghost'),
   );

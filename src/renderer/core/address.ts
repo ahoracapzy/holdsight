@@ -4,15 +4,20 @@
 import type { ChainKind } from './types.js';
 
 const B58 = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
-const B58_MAP: Record<string, number> = {};
-for (let i = 0; i < B58.length; i++) B58_MAP[B58[i]!] = i;
+// The XRP Ledger uses the same 58 characters in another order, so its addresses start with "r".
+const XRP_B58 = 'rpshnaf39wBUDNEGHJKLM4PQRST7VWXYZ2bcdeCg65jkm8oFqi1tuvAxyz';
+const mapOf = (alphabet: string): Record<string, number> => Object.fromEntries([...alphabet].map((c, i) => [c, i]));
+const B58_MAP = mapOf(B58);
+const XRP_MAP = mapOf(XRP_B58);
 
 /** Decode a Base58 string to bytes. Returns null on invalid characters. */
-export function base58Decode(input: string): Uint8Array | null {
+export function base58Decode(input: string, alphabet: 'bitcoin' | 'xrp' = 'bitcoin'): Uint8Array | null {
   if (input.length === 0) return null;
+  const map = alphabet === 'xrp' ? XRP_MAP : B58_MAP;
+  const zero = alphabet === 'xrp' ? 'r' : '1';
   let num = 0n;
   for (const ch of input) {
-    const digit = B58_MAP[ch];
+    const digit = map[ch];
     if (digit === undefined) return null;
     num = num * 58n + BigInt(digit);
   }
@@ -23,7 +28,7 @@ export function base58Decode(input: string): Uint8Array | null {
   }
   let leadingZeros = 0;
   for (const ch of input) {
-    if (ch === '1') leadingZeros++;
+    if (ch === zero) leadingZeros++;
     else break;
   }
   for (let i = 0; i < leadingZeros; i++) bytes.push(0);
@@ -117,8 +122,8 @@ export function toHex(bytes: Uint8Array): string {
 }
 
 /** Decode Base58Check; returns the payload (version byte + data) or null if the checksum is wrong. */
-export function base58CheckDecode(input: string): Uint8Array | null {
-  const raw = base58Decode(input);
+export function base58CheckDecode(input: string, alphabet: 'bitcoin' | 'xrp' = 'bitcoin'): Uint8Array | null {
+  const raw = base58Decode(input, alphabet);
   if (!raw || raw.length < 5) return null;
   const payload = raw.slice(0, raw.length - 4);
   const checksum = raw.slice(raw.length - 4);
@@ -188,12 +193,20 @@ export function detectAddressKind(input: string): ChainKind | null {
   const address = input.trim();
   if (EVM_RE.test(address)) return 'evm';
   if (/^bc1/i.test(address)) return isValidBech32Address(address, 'bc') ? 'bitcoin' : null;
+  if (/^ltc1/i.test(address)) return isValidBech32Address(address, 'ltc') ? 'litecoin' : null;
+  // XRP Ledger: 25 to 35 characters, starts with "r", and the checksum only fits the XRP alphabet
+  if (/^r[1-9A-HJ-NP-Za-km-z]{24,34}$/.test(address)) {
+    const xrp = base58CheckDecode(address, 'xrp');
+    if (xrp && xrp.length === 21 && xrp[0] === 0x00) return 'xrp';
+  }
   const decoded = base58Decode(address);
   if (!decoded) return null;
   if (decoded.length === 25) {
     const payload = base58CheckDecode(address);
     if (!payload) return null;
     if (payload[0] === 0x00 || payload[0] === 0x05) return 'bitcoin';
+    if (payload[0] === 0x30 || payload[0] === 0x32) return 'litecoin'; // L... and M...
+    if (payload[0] === 0x1e || payload[0] === 0x16) return 'dogecoin'; // D... and 9... / A...
     if (payload[0] === 0x41) return 'tron';
     return null;
   }
